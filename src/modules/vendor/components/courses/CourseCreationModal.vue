@@ -79,7 +79,8 @@
             :error-message="REQUIRED_LABEL" @blur="validations.studyTrack.name.$touch"
             @update:model-value="updateStudyTrack({ name: $event.trim() })" />
           <study-track-table :study-track="newCourse.studyTrack" :validations="validations.studyTrack"
-            :show-errors="showErrors" @update:study-track="update($event, 'studyTrack')" />
+            :show-errors="showErrors" @update:study-track="update($event, 'studyTrack')"
+            :reference="selectedStudyTrack" />
         </template>
       </template>
       <template #footer>
@@ -151,7 +152,7 @@ export default {
     const tradeNameOptions = ref([]);
     const disableSubProgram = ref(false);
     const showErrors = ref(false);
-    const selectedStudyTrack = ref('');
+    const selectedStudyTrack = ref(null);
 
     const programOptions = computed(() => programs.value
       .map((p) => {
@@ -206,11 +207,11 @@ export default {
     const studyTrackOptions = computed(() => (
       studyTrackList.value
         .filter(st => st.subProgram === newCourse.value.subProgram)
-        .map(st => ({ label: st.name, value: st._id }))
+        .map(st => ({ label: st.name, value: st }))
     ));
 
     const hide = () => {
-      selectedStudyTrack.value = '';
+      selectedStudyTrack.value = null;
       showErrors.value = false;
       emit('hide');
     };
@@ -224,9 +225,9 @@ export default {
 
     const updateStudyTrack = event => update({ ...newCourse.value.studyTrack, ...event }, 'studyTrack');
 
-    const selectStudyTrack = (studyTrackId) => {
-      selectedStudyTrack.value = studyTrackId;
-      emit('select-study-track', studyTrackId);
+    const selectStudyTrack = (studyTrack) => {
+      selectedStudyTrack.value = studyTrack;
+      emit('select-study-track', studyTrack);
     };
 
     const updateType = (event) => {
@@ -283,7 +284,7 @@ export default {
       () => newCourse.value.subProgram,
       (subProgramId) => {
         const defaultStudyTrack = studyTrackList.value.find(st => st.subProgram === subProgramId && st.isDefault);
-        selectStudyTrack(defaultStudyTrack ? defaultStudyTrack._id : '');
+        selectStudyTrack(defaultStudyTrack || null);
       }
     );
 

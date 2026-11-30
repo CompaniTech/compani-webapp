@@ -252,8 +252,7 @@ export default {
       studyTrackList,
     } = useCourseCreation(newCourse, activeCourses, archivedCourses, v$);
 
-    const selectStudyTrack = (studyTrackId) => {
-      const selectedStudyTrack = studyTrackList.value.find(st => st._id === studyTrackId);
+    const selectStudyTrack = (selectedStudyTrack) => {
       if (!selectedStudyTrack) {
         newCourse.value.studyTrack = {
           subProgram: { _id: '', steps: [] },
