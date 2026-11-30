@@ -110,7 +110,7 @@
       </div>
       <ni-button v-if="courseHasSlot && canUpdate && !isSingleCourse" color="primary" icon="add" class="q-mb-sm"
         :disable="loading" label="Ajouter un·e participant·e non inscrit·e"
-        @click="openTraineeAttendanceAdditionModal" />
+        @click="openTraineeAttendanceAdditionModal()" />
       <div class="q-pa-md text-14">
         <span><q-icon name="mdi-checkbox-marked" color="primary" class="q-py-xs" />1 clic : présent / </span>
         <span><q-icon name="mdi-alert-box" color="secondary" class="q-py-xs" /> 2 clics : absent / </span>

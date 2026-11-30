@@ -222,11 +222,12 @@ export const useAttendances = (course, isClientInterface, canUpdate, loggedUser,
     newTraineeAttendance.value = { trainee: '', attendances: [] };
   };
 
-  const openTraineeAttendanceAdditionModal = () => {
+  const openTraineeAttendanceAdditionModal = (slotId = '') => {
     if (course.value.archivedAt) {
       return NotifyWarning('Vous ne pouvez pas ajouter un·e participant·e à une formation archivée.');
     }
 
+    if (slotId) newTraineeAttendance.value.attendances = [slotId];
     traineeAdditionModal.value = true;
   };
 
