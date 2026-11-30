@@ -63,11 +63,8 @@
 <script>
 import { useStore } from 'vuex';
 import { computed, toRefs, ref, watch } from 'vue';
-import { useRouter } from 'vue-router';
-import pick from 'lodash/pick';
 import get from 'lodash/get';
 import { DD_MM_YYYY, INTER_B2B, INTRA, INTRA_HOLDING } from '@data/constants';
-import { defineAbilitiesFor } from '@helpers/ability';
 import { descendingSortBy } from '@helpers/dates/utils';
 import { formatQuantity, formatIdentity } from '@helpers/utils';
 import CompaniDate from '@helpers/dates/companiDates';
@@ -76,12 +73,14 @@ import PrimaryButton from '@components/PrimaryButton';
 import SimpleTable from '@components/table/SimpleTable';
 import AttendanceSheetAdditionModal from '@components/courses/AttendanceSheetAdditionModal';
 import AttendanceSheetEditionModal from '@components/courses/AttendanceSheetEditionModal';
+import { useCourses } from '@composables/courses';
 import { useAttendanceSheets } from './AttendanceTable/Composables/AttendanceSheets';
 
 export default {
   name: 'AttendanceSheetTable',
   props: {
     course: { type: Object, default: () => ({}) },
+    canUpdate: { type: Boolean, default: false },
   },
   components: {
     'ni-button': Button,
@@ -90,23 +89,16 @@ export default {
     'attendance-sheet-addition-modal': AttendanceSheetAdditionModal,
     'attendance-sheet-edition-modal': AttendanceSheetEditionModal,
   },
-  emits: ['refresh-attendances', 'update:slot-in-attendance-sheet'],
+  emits: ['refresh-attendances', 'update-slot-in-attendance-sheet'],
   setup (props, { emit }) {
-    const { course } = toRefs(props);
-    const $router = useRouter();
+    const { course, canUpdate } = toRefs(props);
     const $store = useStore();
 
-    const isClientInterface = !/\/ad\//.test($router.currentRoute.value.path);
+    const { isClientInterface } = useCourses(course);
     const attendanceSheetPagination = ref({ page: 1, rowsPerPage: 15 });
     const modalLoading = ref(false);
 
     const loggedUser = computed(() => $store.state.main.loggedUser);
-
-    const canUpdate = computed(() => {
-      const ability = defineAbilitiesFor(pick(loggedUser.value, ['role', 'company', '_id', 'sector']));
-
-      return ability.can('update', 'course_trainee_follow_up');
-    });
 
     const refreshAttendances = async () => emit('refresh-attendances');
 
@@ -170,7 +162,7 @@ export default {
         + `${missingNames.join(', ')} ${formatQuantity('manquante', missingNames.length, 's', false)}`;
     };
 
-    watch(slotInAttendanceSheet, value => emit('update:slot-in-attendance-sheet', value), { immediate: true });
+    watch(slotInAttendanceSheet, value => emit('update-slot-in-attendance-sheet', value), { immediate: true });
 
     const created = async () => {
       await refreshAttendanceSheets();
@@ -194,7 +186,6 @@ export default {
       // Computed
       attendanceSheetVisibleColumns,
       formattedAttendanceSheets,
-      canUpdate,
       notLinkedSlotOptions,
       editionSlotsGroupedByStep,
       isSingleCourse,

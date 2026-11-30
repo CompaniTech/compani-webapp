@@ -94,8 +94,9 @@
       </div>
     </q-card>
 
-    <attendance-sheet-table :course="course" @refresh-attendances="refreshAttendances({ course: course._id })"
-      @update:slot-in-attendance-sheet="slotInAttendanceSheet = $event" />
+    <attendance-sheet-table :course="course" :can-update="canUpdate"
+      @refresh-attendances="refreshAttendances({ course: course._id })"
+      @update-slot-in-attendance-sheet="setSlotInAttendanceSheet" />
 
     <trainee-attendance-creation-modal v-model="traineeAdditionModal" :course="course" @hide="resetNewTraineeAttendance"
       :loading="modalLoading" :validation="attendanceValidations.newTraineeAttendance"
@@ -218,6 +219,8 @@ export default {
       return lastPassedSlot ? lastPassedSlot._id : null;
     });
 
+    const setSlotInAttendanceSheet = (value) => { slotInAttendanceSheet.value = value; };
+
     const getDelimiterClass = (index) => {
       if (index === course.value.trainees.length) return 'unsubscribed-delimiter';
       if (index === course.value.trainees.length - 1) return 'last-subscribed-interline';
@@ -280,6 +283,7 @@ export default {
       slotCheckboxValue,
       updateSlotCheckbox,
       getDelimiterClass,
+      setSlotInAttendanceSheet,
       goToLearnerProfile,
       isTraineeConcerned,
       // Validations
