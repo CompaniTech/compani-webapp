@@ -74,7 +74,7 @@ import SimpleTable from '@components/table/SimpleTable';
 import AttendanceSheetAdditionModal from '@components/courses/AttendanceSheetAdditionModal';
 import AttendanceSheetEditionModal from '@components/courses/AttendanceSheetEditionModal';
 import { useCourses } from '@composables/courses';
-import { useAttendanceSheets } from './AttendanceTable/Composables/AttendanceSheets';
+import { useAttendanceSheets } from '@composables/attendanceSheets';
 
 export default {
   name: 'AttendanceSheetTable',

@@ -143,6 +143,7 @@ import UploadCsvModal from '@components/courses/UploadCsvModal';
 import DateInput from '@components/form/DateInput';
 import { useCourses } from '@composables/courses';
 import { useCourseSlots } from '@composables/courseSlots';
+import { useAttendances } from '@composables/attendances';
 import {
   E_LEARNING,
   ON_SITE,
@@ -157,7 +158,6 @@ import { getStepTypeLabel, formatSlotSchedule, getStepSignedDuration } from '@he
 import { ascendingSort, getISOTotalDuration } from '@helpers/dates/utils';
 import CompaniDate from '@helpers/dates/companiDates';
 import CompaniDuration from '@helpers/dates/companiDurations';
-import { useAttendances } from '../table/AttendanceTable/Composables/Attendances';
 
 export default {
   name: 'SlotContainer',

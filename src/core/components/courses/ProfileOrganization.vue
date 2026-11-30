@@ -248,8 +248,8 @@ import { descendingSortBy, ascendingSortBy } from '@helpers/dates/utils';
 import { strictPositiveNumber, integerNumber } from '@helpers/vuelidateCustomVal';
 import { useCourses } from '@composables/courses';
 import { useLearnersCreation } from '@composables/learnersCreation';
-import { useAttendances } from '../table/AttendanceTable/Composables/Attendances';
-import { useAttendanceSheets } from '../table/AttendanceTable/Composables/AttendanceSheets';
+import { useAttendances } from '@composables/attendances';
+import { useAttendanceSheets } from '@composables/attendanceSheets';
 
 export default {
   name: 'ProfileOrganization',

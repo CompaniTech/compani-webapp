@@ -126,8 +126,8 @@ import Button from '@components/Button';
 import AttendanceIndicators from '@components/courses/AttendanceIndicators';
 import AttendanceSheetTable from '@components/table/AttendanceSheetTable';
 import { useCourses } from '@composables/courses';
-import TraineeAttendanceCreationModal from '../TraineeAttendanceCreationModal';
-import { useAttendances } from './Composables/Attendances';
+import { useAttendances } from '@composables/attendances';
+import TraineeAttendanceCreationModal from './TraineeAttendanceCreationModal';
 
 export default {
   name: 'AttendanceTable',
