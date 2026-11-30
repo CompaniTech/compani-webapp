@@ -778,6 +778,8 @@ export default {
       }
     });
 
+    watch(() => (course.value.interruptionDates || []).filter(d => d.endDate).length, refreshCourseBills);
+
     const created = async () => {
       await Promise.all([refreshCourseBills(), refreshPayers(), refreshBillingItems()]);
     };
