@@ -1,5 +1,6 @@
 import get from 'lodash/get';
 import { HH_MM } from '@data/constants';
+import { multiply, toNumber, toFixedToFloat, divide } from '@helpers/numbers';
 import { formatQuantity } from '../utils';
 import CompaniDate from './companiDates';
 import CompaniDuration from './companiDurations';
@@ -81,3 +82,7 @@ export const formatISODurationWithBestUnit = (durationISO) => {
 
   return formatQuantity('an', years);
 };
+
+export const toSeconds = hours => toNumber(multiply(hours || 0, 3600));
+
+export const toHours = seconds => toFixedToFloat(divide(seconds, 3600), 1);

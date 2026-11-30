@@ -1,10 +1,9 @@
 import { ref, computed } from 'vue';
 import useVuelidate from '@vuelidate/core';
-import { required, helpers } from '@vuelidate/validators';
-import { strictPositiveNumber, integerNumber, everyFractionDigits, hasNonZeroValue } from '@helpers/vuelidateCustomVal';
+import { studyTrackSchema } from '@helpers/vuelidateCustomVal';
 import StudyTracks from '@api/StudyTracks';
-import { multiply, toNumber } from '@helpers/numbers';
-import { E_LEARNING, DEFAULT_STUDY_TRACK_MONTHS, MAX_STUDY_TRACK_MONTHS } from '@data/constants';
+import { toSeconds } from '@helpers/dates/utils';
+import { E_LEARNING, DEFAULT_STUDY_TRACK_MONTHS } from '@data/constants';
 import { NotifyNegative, NotifyWarning, NotifyPositive } from '@components/popup/notify';
 
 export const useStudyTrackCreation = (modalLoading, refreshProgram) => {
@@ -18,28 +17,8 @@ export const useStudyTrackCreation = (modalLoading, refreshProgram) => {
     milestones: [],
   });
 
-  const rules = computed(() => ({
-    newStudyTrack: {
-      name: { required },
-      monthsCount: {
-        required,
-        strictPositiveNumber,
-        integerNumber,
-        maxStudyTrackMonths: value => Number(value) <= MAX_STUDY_TRACK_MONTHS,
-      },
-      detailsPerStep: {
-        $each: helpers.forEach({ durations: { oneDecimal: everyFractionDigits(1), hasNonZeroValue } }),
-      },
-      eLearningDurations: {
-        oneDecimal: everyFractionDigits(1),
-        hasNonZeroValue: value => !value || hasNonZeroValue(value),
-      },
-      milestones: { $each: helpers.forEach({ label: { required }, targets: { required }, month: { required } }) },
-    },
-  }));
+  const rules = computed(() => ({ newStudyTrack: studyTrackSchema(true) }));
   const v$ = useVuelidate(rules, { newStudyTrack });
-
-  const toSeconds = hours => toNumber(multiply(hours || 0, 3600));
 
   const formatPayload = (studyTrack) => {
     const { detailsPerStep, eLearningDurations, milestones } = studyTrack;
