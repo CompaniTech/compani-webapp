@@ -95,7 +95,10 @@ export const studyTrackSchema = (isNameRequired = false) => ({
     oneDecimal: everyFractionDigits(1),
     hasNonZeroValue: value => !value || hasNonZeroValue(value),
   },
-  milestones: { $each: helpers.forEach({ label: { required }, targets: { required }, month: { required } }) },
+  milestones: {
+    $each: helpers.forEach({ label: { required }, targets: { required }, month: { required } }),
+    uniqueLabels: milestones => new Set(milestones.map(m => m.label)).size === milestones.length,
+  },
 });
 
 export const validHour = value => !value || !!value.match(/^[0-1][0-9]:[0-5][0-9]$|^2[0-3]:[0-5][0-9]$/);

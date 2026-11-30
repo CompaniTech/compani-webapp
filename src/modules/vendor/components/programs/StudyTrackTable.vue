@@ -102,7 +102,7 @@
         :error="milestoneErrors[index].month" :error-message="REQUIRED_LABEL"
         @update:model-value="updateMilestone($event, index, 'month')" />
       <ni-input in-modal caption="Libellé" required-field :model-value="milestone.label"
-        :error="milestoneErrors[index].label" :error-message="REQUIRED_LABEL"
+        :error="!!milestoneErrors[index].label" :error-message="milestoneErrors[index].label"
         @update:model-value="updateMilestone($event.trim(), index, 'label')" />
       <ni-select in-modal multiple caption="Cibles" required-field :model-value="milestone.targets"
         :options="MILESTONE_TARGET_OPTIONS" :error="milestoneErrors[index].targets" :error-message="REQUIRED_LABEL"
@@ -159,8 +159,15 @@ export default {
 
     const monthsCountError = `La durée du parcours doit être un nombre entier entre 1 et ${MAX_STUDY_TRACK_MONTHS}`;
 
-    const milestoneErrors = computed(() => (studyTrack.value.milestones || []).map(m => ({
-      label: showErrors.value && !m.label.trim(),
+    const getLabelError = (milestone, milestones) => {
+      if (!milestone.label.trim()) return REQUIRED_LABEL;
+      if (milestones.filter(m => m.label === milestone.label).length > 1) return 'Ce libellé est déjà utilisé';
+
+      return '';
+    };
+
+    const milestoneErrors = computed(() => (studyTrack.value.milestones || []).map((m, _, milestones) => ({
+      label: showErrors.value ? getLabelError(m, milestones) : '',
       targets: showErrors.value && !m.targets.length,
       month: showErrors.value && m.month === null,
     })));
