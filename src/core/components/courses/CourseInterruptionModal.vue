@@ -7,8 +7,8 @@
     <ni-date-input :caption="caption" :model-value="interruptionDate" @update:model-value="update" in-modal
       required-field :min="min" :error="validations.$error" @blur="validations.$touch" last />
     <template #footer>
-      <ni-button class="full-width modal-btn bg-primary" :label="title" icon-right="done" color="white"
-        :loading="loading" @click="submit" />
+      <ni-button class="full-width modal-btn bg-primary" :label="title" color="white" :loading="loading"
+        @click="submit" />
     </template>
   </ni-modal>
 </template>
