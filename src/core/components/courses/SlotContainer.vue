@@ -135,7 +135,6 @@ import { computed, ref, toRefs, watch } from 'vue';
 import get from 'lodash/get';
 import omit from 'lodash/omit';
 import tail from 'lodash/tail';
-import keyBy from 'lodash/keyBy';
 import groupBy from 'lodash/groupBy';
 import Button from '@components/Button';
 import SlotEditionModal from '@components/courses/SlotEditionModal';
@@ -152,10 +151,9 @@ import {
   DD_MM_YYYY,
   SHORT_DURATION_H_MM,
   SINGLE,
-  PRESENT,
 } from '@data/constants';
 import { formatQuantity, formatIdentity } from '@helpers/utils';
-import { getStepTypeLabel, formatSlotSchedule } from '@helpers/courses';
+import { getStepTypeLabel, formatSlotSchedule, getStepSignedDuration } from '@helpers/courses';
 import { ascendingSort, getISOTotalDuration } from '@helpers/dates/utils';
 import CompaniDate from '@helpers/dates/companiDates';
 import CompaniDuration from '@helpers/dates/companiDurations';
@@ -292,15 +290,16 @@ export default {
     const { attendances, refreshAttendances } = useAttendances(course);
 
     const presenceDurationByStep = computed(() => {
-      const attendanceBySlot = keyBy(attendances.value, 'courseSlot');
-      const slotsWithPresence = course.value.slots.filter(s => get(attendanceBySlot[s._id], 'status') === PRESENT);
-      const groupedSlotsByStep = groupBy(slotsWithPresence, 'step');
+      const groupedSlotsByStep = groupBy(course.value.slots, 'step');
 
-      return Object.keys(groupedSlotsByStep).reduce((acc, value) => {
-        const duration = getISOTotalDuration(populateStepInSlot(groupedSlotsByStep[value]));
-        acc[value] = Math.trunc(CompaniDuration(duration).asHours()) === 1
-          ? `${CompaniDuration(duration).format(SHORT_DURATION_H_MM)} émargée`
-          : `${CompaniDuration(duration).format(SHORT_DURATION_H_MM)} émargées`;
+      return Object.keys(groupedSlotsByStep).reduce((acc, stepId) => {
+        const signedDuration = CompaniDuration(
+          getStepSignedDuration(groupedSlotsByStep[stepId], attendances.value, course.value)
+        );
+        if (!signedDuration.asSeconds()) return acc;
+
+        const signedLabel = formatQuantity('émargée', Math.trunc(signedDuration.asHours()), 's', false);
+        acc[stepId] = `${signedDuration.format(SHORT_DURATION_H_MM)} ${signedLabel}`;
 
         return acc;
       }, {});

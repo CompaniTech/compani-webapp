@@ -9,12 +9,13 @@ import {
   END_OF_COURSE,
   SELF_POSITIONNING,
   TRAINER_ROLE_OPTIONS,
+  PRESENT,
 } from '@data/constants';
 import get from 'lodash/get';
 import CompaniDate from '@helpers/dates/companiDates';
 import CompaniDuration from '@helpers/dates/companiDurations';
 import { add, isGreaterThan } from '@helpers/numbers';
-import { formatIntervalHourly, getISODuration, getSlotDurationMultiplier } from './dates/utils';
+import { formatIntervalHourly, getISODuration, getSlotDurationMultiplier, getISOTotalDuration } from './dates/utils';
 
 export const happened = sameDaySlots => CompaniDate().isSameOrAfter(sameDaySlots[sameDaySlots.length - 1].endDate);
 
@@ -88,4 +89,13 @@ export const isCoursePriceExceeded = (prices, validatedBillsAmount, billsToValid
   const coursePrice = add(globalPrice, get(prices, '[0].trainerFees', 0));
 
   return isGreaterThan(add(validatedBillsAmount, billsToValidateAmount), coursePrice);
+};
+
+export const getStepSignedDuration = (slots, attendances, course) => {
+  const presentSlotIds = attendances.filter(a => a.status === PRESENT).map(a => a.courseSlot);
+  const signedSlots = slots
+    .filter(s => s.startDate && presentSlotIds.includes(s._id))
+    .map(s => ({ ...s, step: course.subProgram.steps.find(step => step._id === s.step) }));
+
+  return getISOTotalDuration(signedSlots);
 };
