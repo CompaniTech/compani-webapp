@@ -1,6 +1,6 @@
 <template>
   <div>
-    <attendance-indicators :course="course" :attendances="attendances" />
+    <attendance-indicators v-if="displayIndicators" :course="course" :attendances="attendances" />
     <q-card flat>
       <q-table v-if="courseHasSlot" :rows="traineesWithAttendance" :columns="attendanceColumns" class="q-pa-md table"
         separator="none" :hide-bottom="!noTrainees" :loading="loading" :pagination="attendancePagination">
@@ -109,7 +109,15 @@ import { useStore } from 'vuex';
 import { computed, toRefs, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import pick from 'lodash/pick';
-import { DEFAULT_AVATAR, PRESENT, MISSING, COMPLETED, IN_PROGRESS } from '@data/constants';
+import {
+  DEFAULT_AVATAR,
+  TRAINING_ORGANISATION_MANAGER,
+  VENDOR_ADMIN,
+  PRESENT,
+  MISSING,
+  COMPLETED,
+  IN_PROGRESS,
+} from '@data/constants';
 import { defineAbilitiesFor, defineAbilitiesForCourse } from '@helpers/ability';
 import { descendingSortBy } from '@helpers/dates/utils';
 import CompaniDate from '@helpers/dates/companiDates';
@@ -154,6 +162,20 @@ export default {
 
       return ability.can('access', 'trainee');
     });
+
+    const isLastSlotStarted = computed(() => {
+      if (course.value.slotsToPlan.length) return false;
+
+      const sortedSlots = [...course.value.slots].sort(descendingSortBy('startDate'));
+      return CompaniDate().isSameOrAfter(sortedSlots[0].startDate);
+    });
+
+    const vendorRole = computed(() => $store.getters['main/getVendorRole']);
+
+    const isRofOrVendorAdmin = computed(() => [TRAINING_ORGANISATION_MANAGER, VENDOR_ADMIN].includes(vendorRole.value));
+
+    const displayIndicators = computed(() => !isClientInterface && isRofOrVendorAdmin.value &&
+      isLastSlotStarted.value && course.value.trainees.length);
 
     const {
       // Data
@@ -244,6 +266,7 @@ export default {
       canUpdate,
       canAccessTrainee,
       disableCheckbox,
+      displayIndicators,
       isSingleCourse,
       isClientInterface,
       // Methods
