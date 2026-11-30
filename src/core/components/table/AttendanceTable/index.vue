@@ -367,6 +367,7 @@ export default {
       notLinkedSlotOptions,
       editionSlotsGroupedByStep,
       isSingleCourse,
+      slotInAttendanceSheet,
       // Methods
       disableSheetDeletion,
       disableSheetEdition,
@@ -382,23 +383,6 @@ export default {
       // Validations
       attendanceSheetValidations,
     } = useAttendanceSheets(course, isClientInterface, canUpdate, loggedUser, modalLoading, refreshAttendances);
-
-    const slotInAttendanceSheet = computed(() => {
-      if (!isSingleCourse.value || isClientInterface) return {};
-      const slotIds = course.value.slots
-        .filter(s => s.startDate && CompaniDate(s.startDate).isBefore(CompaniDate()) && !s.missingAttendances.length)
-        .map(s => s._id);
-      return slotIds.reduce((acc, value) => {
-        const slotSignatures = formattedAttendanceSheets.value
-          .filter(as => as.slots && as.slots.some(s => s._id === value))
-          .map(as => as.slots.find(s => s._id === value));
-        if (!slotSignatures.length) acc[value] = MISSING;
-        else if (slotSignatures.every(s => !s.trainerSignature) || slotSignatures.every(s => s.traineesSignature)) {
-          acc[value] = COMPLETED;
-        } else acc[value] = IN_PROGRESS;
-        return acc;
-      }, {});
-    });
 
     const getDelimiterClass = (index) => {
       if (index === course.value.trainees.length) return 'unsubscribed-delimiter';
