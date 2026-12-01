@@ -31,7 +31,7 @@
       <table class="durations-table">
         <thead>
           <tr>
-            <th scope="col" class="row-head">Action de formation</th>
+            <th scope="col" class="row-head">Étapes de formation</th>
             <th scope="col" class="total-col">Total (h)</th>
             <th v-for="month in columnsCount" :key="month" scope="col">M{{ month }}</th>
           </tr>
@@ -42,6 +42,7 @@
               <div class="row items-center no-wrap">
                 <span :class="{ 'text-secondary': hasRowError(row.durations) }">{{ row.name }}</span>
                 <q-btn v-if="row.targets" flat round dense size="xs" icon="add" class="q-ml-xs">
+                  <q-tooltip>Ajouter les acteurs concernés par l’étape</q-tooltip>
                   <q-menu>
                     <div class="q-pa-sm">
                       <ni-option-group type="checkbox" :model-value="row.targets" :display-caption="false"
@@ -104,7 +105,7 @@
       <ni-input in-modal caption="Libellé" required-field :model-value="milestone.label"
         :error="!!milestoneErrors[index].label" :error-message="milestoneErrors[index].label"
         @update:model-value="updateMilestone($event.trim(), index, 'label')" />
-      <ni-select in-modal multiple caption="Cibles" required-field :model-value="milestone.targets"
+      <ni-select in-modal multiple caption="Acteurs concernés" required-field :model-value="milestone.targets"
         :options="MILESTONE_TARGET_OPTIONS" :error="milestoneErrors[index].targets" :error-message="REQUIRED_LABEL"
         :blur-on-selection="false" @update:model-value="updateMilestone($event, index, 'targets')" />
       <div>
@@ -273,7 +274,7 @@ export default {
       return [
         ...modifiedCellsCount ? [quantity(modifiedCellsCount, 'case modifiée', 'cases modifiées')] : [],
         ...modifiedTargetsCount
-          ? [`Cibles modifiées sur ${quantity(modifiedTargetsCount, 'étape', 'étapes')}`]
+          ? [`Acteurs modifiés sur ${quantity(modifiedTargetsCount, 'étape', 'étapes')}`]
           : [],
         ...modifiedMilestonesCount.value
           ? [quantity(modifiedMilestonesCount.value, 'jalon modifié', 'jalons modifiés')]
