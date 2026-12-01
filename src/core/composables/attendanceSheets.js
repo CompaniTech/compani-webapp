@@ -6,7 +6,16 @@ import groupBy from 'lodash/groupBy';
 import useVuelidate from '@vuelidate/core';
 import { required, requiredIf } from '@vuelidate/validators';
 import AttendanceSheets from '@api/AttendanceSheets';
-import { INTER_B2B, SINGLE, DD_MM_YYYY, GENERATION, TRAINER } from '@data/constants';
+import {
+  INTER_B2B,
+  SINGLE,
+  DD_MM_YYYY,
+  GENERATION,
+  TRAINER,
+  MISSING,
+  COMPLETED,
+  IN_PROGRESS,
+} from '@data/constants';
 import { formatIdentity, sortStrings } from '@helpers/utils';
 import CompaniDate from '@helpers/dates/companiDates';
 import { NotifyPositive, NotifyNegative, NotifyWarning } from '@components/popup/notify';
@@ -382,6 +391,23 @@ export const useAttendanceSheets = (
       .onCancel(() => NotifyPositive('Modification annulée.'));
   };
 
+  const slotInAttendanceSheet = computed(() => {
+    if (!isSingleCourse.value || isClientInterface) return {};
+    const slotIds = course.value.slots
+      .filter(s => s.startDate && CompaniDate(s.startDate).isBefore(CompaniDate()) && !s.missingAttendances.length)
+      .map(s => s._id);
+    return slotIds.reduce((acc, value) => {
+      const slotSignatures = formattedAttendanceSheets.value
+        .filter(as => as.slots && as.slots.some(s => s._id === value))
+        .map(as => as.slots.find(s => s._id === value));
+      if (!slotSignatures.length) acc[value] = MISSING;
+      else if (slotSignatures.every(s => !s.trainerSignature) || slotSignatures.every(s => s.traineesSignature)) {
+        acc[value] = COMPLETED;
+      } else acc[value] = IN_PROGRESS;
+      return acc;
+    }, {});
+  });
+
   const resetAttendanceSheetEditionModal = () => {
     v$.value.editedAttendanceSheet.$reset();
     editedAttendanceSheet.value = { _id: '', slots: [], trainee: {} };
@@ -404,6 +430,7 @@ export const useAttendanceSheets = (
     notLinkedSlotOptions,
     editionSlotsGroupedByStep,
     isSingleCourse,
+    slotInAttendanceSheet,
     // Methods
     disableSheetDeletion,
     disableSheetEdition,
