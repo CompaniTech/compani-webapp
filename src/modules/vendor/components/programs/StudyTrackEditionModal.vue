@@ -1,34 +1,37 @@
 <template>
   <ni-modal :model-value="modelValue" @hide="hide" @update:model-value="input" container-class="modal-container-lg">
     <template #title>
-      Créer un <span class="text-weight-bold">parcours type</span>
+      {{ isEdition ? 'Modifier le' : 'Créer un' }} <span class="text-weight-bold">parcours type</span>
     </template>
     <ni-input in-modal :model-value="studyTrack.name" caption="Nom du parcours type" required-field
       :error="validations.name.$error" :error-message="REQUIRED_LABEL" @blur="validations.name.$touch"
       @update:model-value="updateName($event.trim())" />
     <study-track-table :study-track="studyTrack" :validations="validations" :show-errors="showErrors"
-      @update:study-track="updateStudyTrack" />
+      :reference="reference" @update:study-track="updateStudyTrack" />
     <template #footer>
-      <q-btn no-caps class="full-width modal-btn" color="primary" icon-right="add" :loading="loading"
-        label="Créer le parcours type" @click="submit" />
+      <q-btn no-caps class="full-width modal-btn" color="primary" :icon-right="isEdition ? 'edit' : 'add'"
+        :loading="loading" :label="isEdition ? 'Modifier le parcours type' : 'Créer le parcours type'"
+        @click="submit" />
     </template>
   </ni-modal>
 </template>
 
 <script>
-import { toRefs, ref } from 'vue';
-import { REQUIRED_LABEL } from '@data/constants';
+import { toRefs, ref, computed } from 'vue';
+import { REQUIRED_LABEL, CREATION, EDITION } from '@data/constants';
 import Modal from '@components/modal/Modal';
 import Input from '@components/form/Input';
 import StudyTrackTable from 'src/modules/vendor/components/programs/StudyTrackTable';
 
 export default {
-  name: 'StudyTrackCreationModal',
+  name: 'StudyTrackEditionModal',
   props: {
     modelValue: { type: Boolean, default: false },
     studyTrack: { type: Object, default: () => ({ subProgram: { steps: [] }, detailsPerStep: [], milestones: [] }) },
     validations: { type: Object, default: () => ({}) },
     loading: { type: Boolean, default: false },
+    type: { type: String, default: CREATION },
+    reference: { type: Object, default: null },
   },
   components: {
     'ni-modal': Modal,
@@ -37,7 +40,8 @@ export default {
   },
   emits: ['hide', 'update:model-value', 'update:study-track', 'submit'],
   setup (props, { emit }) {
-    const { studyTrack } = toRefs(props);
+    const { studyTrack, type } = toRefs(props);
+    const isEdition = computed(() => type.value === EDITION);
     const showErrors = ref(false);
 
     const hide = () => {
@@ -58,6 +62,8 @@ export default {
       // Data
       REQUIRED_LABEL,
       showErrors,
+      // Computed
+      isEdition,
       // Methods
       hide,
       input,

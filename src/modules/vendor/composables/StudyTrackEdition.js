@@ -1,13 +1,16 @@
 import { ref, computed } from 'vue';
+import cloneDeep from 'lodash/cloneDeep';
 import useVuelidate from '@vuelidate/core';
 import { studyTrackValidation } from '@helpers/studyTracks';
 import StudyTracks from '@api/StudyTracks';
-import { hoursToSeconds } from '@helpers/dates/utils';
+import { hoursToSeconds, secondsToHours } from '@helpers/dates/utils';
 import { E_LEARNING, DEFAULT_STUDY_TRACK_MONTHS } from '@data/constants';
 import { NotifyNegative, NotifyWarning, NotifyPositive } from '@components/popup/notify';
 
-export const useStudyTrackCreation = (modalLoading, refreshProgram) => {
+export const useStudyTrackEdition = (modalLoading, refreshProgram) => {
   const studyTrackCreationModal = ref(false);
+  const studyTrackEditionModal = ref(false);
+  const studyTrackVisualisationModal = ref(false);
 
   const newStudyTrack = ref({
     subProgram: { _id: '', steps: [] },
@@ -16,16 +19,27 @@ export const useStudyTrackCreation = (modalLoading, refreshProgram) => {
     detailsPerStep: [],
     milestones: [],
   });
+  const editedStudyTrack = ref({
+    name: '',
+    monthsCount: DEFAULT_STUDY_TRACK_MONTHS,
+    detailsPerStep: [],
+    milestones: [],
+  });
+  const editedStudyTrackId = ref('');
+  const reference = ref(null);
 
-  const rules = computed(() => ({ newStudyTrack: studyTrackValidation(true) }));
-  const v$ = useVuelidate(rules, { newStudyTrack });
+  const rules = computed(() => ({
+    newStudyTrack: studyTrackValidation(true),
+    editedStudyTrack: studyTrackValidation(true),
+  }));
+  const v$ = useVuelidate(rules, { newStudyTrack, editedStudyTrack });
 
   const formatPayload = (studyTrack) => {
     const { detailsPerStep, eLearningDurations, milestones } = studyTrack;
 
     return {
       name: studyTrack.name,
-      subProgram: studyTrack.subProgram._id,
+      ...studyTrack.subProgram && { subProgram: studyTrack.subProgram._id },
       detailsPerStep: detailsPerStep.map(d => ({
         step: d.step,
         durations: d.durations.map(hoursToSeconds),
@@ -84,13 +98,87 @@ export const useStudyTrackCreation = (modalLoading, refreshProgram) => {
     return null;
   };
 
+  const formatStudyTrackForForm = (studyTrack) => {
+    const details = studyTrack.detailsPerStep || [];
+    const { eLearningDurations } = studyTrack;
+
+    return {
+      name: studyTrack.name || '',
+      subProgram: {
+        _id: studyTrack.subProgram,
+        steps: details.map(d => ({ _id: d.step._id, name: d.step.name })),
+      },
+      monthsCount: (details.length ? details[0].durations : eLearningDurations).length,
+      detailsPerStep: details.map(d => ({
+        step: d.step._id,
+        durations: d.durations.map(secondsToHours),
+        targets: d.targets || [],
+      })),
+      ...eLearningDurations && { eLearningDurations: eLearningDurations.map(secondsToHours) },
+      milestones: studyTrack.milestones || [],
+    };
+  };
+
+  const openStudyTrackEditionModal = (studyTrack) => {
+    editedStudyTrackId.value = studyTrack._id;
+    editedStudyTrack.value = formatStudyTrackForForm(studyTrack);
+    reference.value = cloneDeep(studyTrack);
+    studyTrackEditionModal.value = true;
+  };
+
+  const openStudyTrackVisualisationModal = (studyTrack) => {
+    editedStudyTrack.value = formatStudyTrackForForm(studyTrack);
+    studyTrackVisualisationModal.value = true;
+  };
+
+  const resetStudyTrackEditionModal = () => {
+    editedStudyTrack.value = {
+      name: '',
+      monthsCount: DEFAULT_STUDY_TRACK_MONTHS,
+      detailsPerStep: [],
+      milestones: [],
+    };
+    editedStudyTrackId.value = '';
+    reference.value = null;
+    v$.value.editedStudyTrack.$reset();
+  };
+
+  const editStudyTrack = async () => {
+    try {
+      v$.value.editedStudyTrack.$touch();
+      if (v$.value.editedStudyTrack.$error) return NotifyWarning('Champ(s) invalide(s).');
+
+      modalLoading.value = true;
+      await StudyTracks.update(editedStudyTrackId.value, formatPayload(editedStudyTrack.value));
+      NotifyPositive('Parcours type modifié.');
+      studyTrackEditionModal.value = false;
+      await refreshProgram();
+    } catch (e) {
+      console.error(e);
+      if (e.data && [403, 409].includes(e.data.statusCode) && e.data.message) return NotifyWarning(e.data.message);
+      NotifyNegative('Erreur lors de la modification du parcours type.');
+    } finally {
+      modalLoading.value = false;
+    }
+
+    return null;
+  };
+
   return {
     studyTrackCreationModal,
+    studyTrackEditionModal,
+    studyTrackVisualisationModal,
     newStudyTrack,
+    editedStudyTrack,
+    reference,
     v$,
     // Methods
     openStudyTrackCreationModal,
     resetStudyTrackCreationModal,
     createStudyTrack,
+    openStudyTrackEditionModal,
+    resetStudyTrackEditionModal,
+    editStudyTrack,
+    openStudyTrackVisualisationModal,
   };
 };
