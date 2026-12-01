@@ -202,8 +202,6 @@ export default {
       subProgramOptions.value.find(sp => sp.value === newCourse.value.subProgram)?.label || ''
     ));
 
-    // const containerClass = computed(() => selectedStudyTrack.value )
-
     const studyTrackOptions = computed(() => (
       studyTrackList.value
         .filter(st => st.subProgram === newCourse.value.subProgram)

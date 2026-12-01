@@ -6,7 +6,7 @@ import Courses from '@api/Courses';
 import StudyTracks from '@api/StudyTracks';
 import { NotifyNegative, NotifyPositive, NotifyWarning } from '@components/popup/notify';
 import { BLENDED, OPERATIONS } from '@data/constants';
-import { toSeconds } from '@helpers/dates/utils';
+import { hoursToSeconds } from '@helpers/dates/utils';
 
 export const useCourseCreation = (newCourse, activeCourses, archivedCourses, v$) => {
   const modalLoading = ref(false);
@@ -43,10 +43,10 @@ export const useCourseCreation = (newCourse, activeCourses, archivedCourses, v$)
       subProgram: studyTrack.subProgram._id,
       detailsPerStep: detailsPerStep.map(d => ({
         step: d.step,
-        durations: d.durations.map(toSeconds),
+        durations: d.durations.map(hoursToSeconds),
         ...d.targets.length && { targets: d.targets },
       })),
-      ...eLearningDurations && { eLearningDurations: eLearningDurations.map(toSeconds) },
+      ...eLearningDurations && { eLearningDurations: eLearningDurations.map(hoursToSeconds) },
       ...milestones.length && { milestones },
     };
   };

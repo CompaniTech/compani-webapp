@@ -83,6 +83,6 @@ export const formatISODurationWithBestUnit = (durationISO) => {
   return formatQuantity('an', years);
 };
 
-export const toSeconds = hours => toNumber(multiply(hours || 0, 3600));
+export const hoursToSeconds = hours => toNumber(multiply(hours || 0, 3600));
 
-export const toHours = seconds => toFixedToFloat(divide(seconds, 3600), 1);
+export const secondsToHours = seconds => toFixedToFloat(divide(seconds, 3600), 1);

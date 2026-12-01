@@ -121,7 +121,7 @@ import { toRefs, computed } from 'vue';
 import { REQUIRED_LABEL, MILESTONE_TARGET_OPTIONS, STEP_TARGET_OPTIONS, MAX_STUDY_TRACK_MONTHS } from '@data/constants';
 import { everyFractionDigits, hasNonZeroValue } from '@helpers/vuelidateCustomVal';
 import { toFixedToFloat } from '@helpers/numbers';
-import { toSeconds, toHours } from '@helpers/dates/utils';
+import { hoursToSeconds, secondsToHours } from '@helpers/dates/utils';
 import Input from '@components/form/Input';
 import Select from '@components/form/Select';
 import OptionGroup from '@components/form/OptionGroup';
@@ -222,7 +222,7 @@ export default {
       : getReferenceDetail(row)?.durations) || [];
 
     const isCellModified = (row, monthIndex) => !!reference.value &&
-      toSeconds(row.durations[monthIndex]) !== (getReferenceDurations(row)[monthIndex] || 0);
+      hoursToSeconds(row.durations[monthIndex]) !== (getReferenceDurations(row)[monthIndex] || 0);
 
     const areTargetsModified = row => !!reference.value && !!row.targets &&
       [...row.targets].sort().join() !== [...(getReferenceDetail(row)?.targets || [])].sort().join();
@@ -243,7 +243,7 @@ export default {
         ...(reference.value.eLearningDurations || []),
       ];
 
-      return toHours(durations.reduce((acc, duration) => acc + duration, 0));
+      return secondsToHours(durations.reduce((acc, duration) => acc + duration, 0));
     });
 
     const getMilestoneKey = m => `${m.month}|${m.label}|${[...m.targets].sort().join()}`;

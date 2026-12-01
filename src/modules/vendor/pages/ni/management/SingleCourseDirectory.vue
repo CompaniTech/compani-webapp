@@ -89,9 +89,9 @@ import {
   INTERRUPTED_COURSES,
   DEFAULT_STUDY_TRACK_MONTHS,
 } from '@data/constants';
-import { integerNumber, positiveNumber, strictPositiveNumber, studyTrackSchema } from '@helpers/vuelidateCustomVal';
+import { integerNumber, positiveNumber, strictPositiveNumber, studyTrackValidation } from '@helpers/vuelidateCustomVal';
 import CompaniDate from '@helpers/dates/companiDates';
-import { ascendingSort, toHours } from '@helpers/dates/utils';
+import { ascendingSort, secondsToHours } from '@helpers/dates/utils';
 import { isInterrupted } from '@helpers/courses';
 import store from 'src/store/index';
 
@@ -221,7 +221,7 @@ export default {
 
     const rules = computed(() => ({
       newCourse: {
-        studyTrack: studyTrackSchema(),
+        studyTrack: studyTrackValidation(),
         program: { required },
         subProgram: { required },
         tradeName: { required },
@@ -277,10 +277,10 @@ export default {
         monthsCount: (details.length ? details[0].durations : eLearningDurations).length,
         detailsPerStep: details.map(d => ({
           step: d.step._id,
-          durations: d.durations.map(toHours),
+          durations: d.durations.map(secondsToHours),
           targets: d.targets || [],
         })),
-        ...eLearningDurations && { eLearningDurations: eLearningDurations.map(toHours) },
+        ...eLearningDurations && { eLearningDurations: eLearningDurations.map(secondsToHours) },
         milestones: selectedStudyTrack.milestones || [],
         isReusable: false,
       };

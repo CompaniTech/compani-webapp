@@ -80,7 +80,7 @@ export const everyFractionDigits = digits => values => (values || []).every(frac
 
 export const hasNonZeroValue = values => (values || []).some(value => Number(value) > 0);
 
-export const studyTrackSchema = (isNameRequired = false) => ({
+export const studyTrackValidation = (isNameRequired = false) => ({
   name: { required: requiredIf((_, studyTrack) => isNameRequired || !!studyTrack.isReusable) },
   monthsCount: {
     required,

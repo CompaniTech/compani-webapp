@@ -1,8 +1,8 @@
 import { ref, computed } from 'vue';
 import useVuelidate from '@vuelidate/core';
-import { studyTrackSchema } from '@helpers/vuelidateCustomVal';
+import { studyTrackValidation } from '@helpers/vuelidateCustomVal';
 import StudyTracks from '@api/StudyTracks';
-import { toSeconds } from '@helpers/dates/utils';
+import { hoursToSeconds } from '@helpers/dates/utils';
 import { E_LEARNING, DEFAULT_STUDY_TRACK_MONTHS } from '@data/constants';
 import { NotifyNegative, NotifyWarning, NotifyPositive } from '@components/popup/notify';
 
@@ -17,7 +17,7 @@ export const useStudyTrackCreation = (modalLoading, refreshProgram) => {
     milestones: [],
   });
 
-  const rules = computed(() => ({ newStudyTrack: studyTrackSchema(true) }));
+  const rules = computed(() => ({ newStudyTrack: studyTrackValidation(true) }));
   const v$ = useVuelidate(rules, { newStudyTrack });
 
   const formatPayload = (studyTrack) => {
@@ -28,10 +28,10 @@ export const useStudyTrackCreation = (modalLoading, refreshProgram) => {
       subProgram: studyTrack.subProgram._id,
       detailsPerStep: detailsPerStep.map(d => ({
         step: d.step,
-        durations: d.durations.map(toSeconds),
+        durations: d.durations.map(hoursToSeconds),
         ...d.targets.length && { targets: d.targets },
       })),
-      ...eLearningDurations && { eLearningDurations: eLearningDurations.map(toSeconds) },
+      ...eLearningDurations && { eLearningDurations: eLearningDurations.map(hoursToSeconds) },
       ...milestones.length && { milestones },
     };
   };
