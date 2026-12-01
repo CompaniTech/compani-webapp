@@ -108,7 +108,6 @@
 <script>
 import { useStore } from 'vuex';
 import { computed, toRefs, ref } from 'vue';
-import { useRouter } from 'vue-router';
 import pick from 'lodash/pick';
 import {
   DEFAULT_AVATAR,
@@ -142,10 +141,8 @@ export default {
   },
   setup (props) {
     const { course } = toRefs(props);
-    const $router = useRouter();
     const $store = useStore();
 
-    const isClientInterface = !/\/ad\//.test($router.currentRoute.value.path);
     const attendancePagination = ref({ rowsPerPage: 0 });
     const modalLoading = ref(false);
     const slotInAttendanceSheet = ref({});
@@ -174,6 +171,8 @@ export default {
     const vendorRole = computed(() => $store.getters['main/getVendorRole']);
 
     const isRofOrVendorAdmin = computed(() => [TRAINING_ORGANISATION_MANAGER, VENDOR_ADMIN].includes(vendorRole.value));
+
+    const { isSingleCourse, isClientInterface } = useCourses(course);
 
     const displayIndicators = computed(() => !isClientInterface && isRofOrVendorAdmin.value &&
       isLastSlotStarted.value && course.value.trainees.length);
@@ -208,8 +207,6 @@ export default {
       // Validations
       attendanceValidations,
     } = useAttendances(course, isClientInterface, canUpdate, loggedUser, modalLoading);
-
-    const { isSingleCourse } = useCourses(course);
 
     const lastPassedSlotId = computed(() => {
       const lastPassedSlot = [...course.value.slots]
