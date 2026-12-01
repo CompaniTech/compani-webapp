@@ -76,7 +76,7 @@
             @update:model-value="updateStudyTrack({ isReusable: $event })" />
           <ni-input v-if="newCourse.studyTrack.isReusable" in-modal required-field caption="Nom du parcours type"
             :model-value="newCourse.studyTrack.name" :error="validations.studyTrack.name.$error"
-            :error-message="REQUIRED_LABEL" @blur="validations.studyTrack.name.$touch"
+            :error-message="studyTrackNameError" @blur="validations.studyTrack.name.$touch"
             @update:model-value="updateStudyTrack({ name: $event.trim() })" />
           <study-track-table :study-track="newCourse.studyTrack" :validations="validations.studyTrack"
             :show-errors="showErrors" @update:study-track="update($event, 'studyTrack')"
@@ -198,6 +198,12 @@ export default {
 
     const companyOptions = computed(() => formatAndSortCompanyOptions(companies.value));
 
+    const studyTrackNameError = computed(() => (
+      validations.value.studyTrack.name.notAlreadyUsed.$response === false
+        ? 'Un parcours porte déjà ce nom pour ce sous-programme'
+        : REQUIRED_LABEL
+    ));
+
     const subProgramName = computed(() => (
       subProgramOptions.value.find(sp => sp.value === newCourse.value.subProgram)?.label || ''
     ));
@@ -221,7 +227,11 @@ export default {
       emit('submit');
     };
 
-    const updateStudyTrack = event => update({ ...newCourse.value.studyTrack, ...event }, 'studyTrack');
+    const updateStudyTrack = (event) => {
+      const isNotReusable = event.isReusable === false;
+      update({ ...newCourse.value.studyTrack, ...event, ...(isNotReusable && { name: '' }) }, 'studyTrack');
+      if (isNotReusable) validations.value.studyTrack.name.$reset();
+    };
 
     const selectStudyTrack = (studyTrack) => {
       selectedStudyTrack.value = studyTrack;
@@ -317,6 +327,7 @@ export default {
       isSingleCourse,
       studyTrackOptions,
       subProgramName,
+      studyTrackNameError,
       // Methods
       hide,
       input,

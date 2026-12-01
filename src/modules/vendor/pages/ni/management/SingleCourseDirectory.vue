@@ -221,7 +221,7 @@ export default {
 
     const rules = computed(() => ({
       newCourse: {
-        studyTrack: studyTrackValidation(),
+        studyTrack: studyTrackValidation(false, () => usedStudyTrackNames.value),
         program: { required },
         subProgram: { required },
         tradeName: { required },
@@ -251,6 +251,10 @@ export default {
       courseCreationModal,
       studyTrackList,
     } = useCourseCreation(newCourse, activeCourses, archivedCourses, v$);
+
+    const usedStudyTrackNames = computed(() => studyTrackList.value
+      .filter(st => st.subProgram === newCourse.value.subProgram)
+      .map(st => st.name));
 
     const selectStudyTrack = (selectedStudyTrack) => {
       if (!selectedStudyTrack) {

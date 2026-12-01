@@ -3,7 +3,7 @@ import { helpers, email, required, requiredIf } from '@vuelidate/validators';
 import { isValidIBAN, isValidBIC } from 'ibantools';
 import { FILL_THE_GAPS_MAX_GAPS_COUNT, MAX_STUDY_TRACK_MONTHS } from '@data/constants';
 import { isGreaterThan, isGreaterThanOrEqual } from '@helpers/numbers';
-import { isMaskedBankDetail } from '@helpers/utils';
+import { isMaskedBankDetail, removeDiacritics } from '@helpers/utils';
 import CompaniDate from '@helpers/dates/companiDates';
 
 export const frPhoneNumber = (value) => {
@@ -80,8 +80,12 @@ export const everyFractionDigits = digits => values => (values || []).every(frac
 
 export const hasNonZeroValue = values => (values || []).some(value => Number(value) > 0);
 
-export const studyTrackValidation = (isNameRequired = false) => ({
-  name: { required: requiredIf((_, studyTrack) => isNameRequired || !!studyTrack.isReusable) },
+export const studyTrackValidation = (isNameRequired = false, getUsedNames = () => []) => ({
+  name: {
+    required: requiredIf((_, studyTrack) => isNameRequired || !!studyTrack.isReusable),
+    notAlreadyUsed: (value, studyTrack) => !studyTrack.isReusable ||
+      !getUsedNames().some(name => removeDiacritics(name).toLowerCase() === removeDiacritics(value).toLowerCase()),
+  },
   monthsCount: {
     required,
     strictPositiveNumber,
