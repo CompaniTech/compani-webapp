@@ -21,6 +21,15 @@
         <ni-button v-if="isRofOrVendorAdmin && isVendorInterface" label="Importer des créneaux" color="primary"
           icon="upload" @click="openSlotsCsvUploadModal" />
       </div>
+      <q-item v-if="!isSingleCourse" class="slot-summary q-mb-md">
+        <q-item-section side>
+          <q-icon color="copper-grey-700" size="xl" :name="slotSummary.icon" />
+        </q-item-section>
+        <q-item-section>
+          <div class="text-weight-bold">{{ slotSummary.title }}</div>
+          <div class="slot-summary-subtitle">{{ slotSummary.subtitle }}</div>
+        </q-item-section>
+      </q-item>
       <step-slot-card v-for="step in onSiteOrRemoteSteps" :key="step._id" :step="step" :course="course"
         :index="course.subProgram.steps.findIndex(s => s._id === step._id)" :slots="slotsByStep[step._id]"
         :can-create-slot="canCreateSlot" @add-slots="openMultipleSlotCreationModal" :can-edit="canEditSlots"
@@ -179,6 +188,7 @@ import UploadCsvModal from '@components/courses/UploadCsvModal';
 import Button from '@components/Button';
 import {
   E_LEARNING,
+  DAY_MONTH_YEAR,
   INTER_B2B,
   SINGLE,
   SHORT_DURATION_H_MM,
@@ -389,6 +399,30 @@ export default {
     const canEditSlots = computed(() => !(isClientInterface && [INTER_B2B, SINGLE].includes(course.value.type)));
 
     const onSiteOrRemoteSteps = computed(() => course.value.subProgram.steps.filter(step => step.type !== E_LEARNING));
+
+    const slotSummary = computed(() => {
+      const slotsToPlanLength = course.value.slotsToPlan.length;
+      const slotDates = [...new Set(course.value.slots.map(slot => CompaniDate(slot.startDate).startOf('day').toISO()))]
+        .sort(ascendingSort);
+
+      const totalDate = slotsToPlanLength + slotDates.length;
+      if (!totalDate) return { title: 'Pas de date prévue', subtitle: '', icon: 'mdi-calendar-remove' };
+
+      const slotsWithStep = course.value.slots
+        .map(slot => ({ ...slot, step: course.value.subProgram.steps.find(s => s._id === slot.step) }));
+      const duration = CompaniDuration(getISOTotalDuration(slotsWithStep)).format(SHORT_DURATION_H_MM);
+      const slotsToPlanTitle = slotsToPlanLength ? ` dont ${slotsToPlanLength} à planifier, ` : '';
+      const subtitle = slotDates.length
+        ? `du ${CompaniDate(slotDates[0]).format(DAY_MONTH_YEAR)} au `
+          + `${CompaniDate(slotDates[slotDates.length - 1]).format(DAY_MONTH_YEAR)}`
+        : '';
+
+      return {
+        title: `${formatQuantity('date', totalDate)}, ${slotsToPlanTitle}${duration}`,
+        subtitle,
+        icon: 'mdi-calendar-range',
+      };
+    });
 
     const slotsByStep = computed(() => groupBy([...course.value.slots, ...course.value.slotsToPlan], 'step'));
 
@@ -810,6 +844,7 @@ export default {
       canUpdateConcernedTrainees,
       canUpdateSlotTrainers,
       slotsByStep,
+      slotSummary,
       disableDownloadCompletionCertificates,
       followUpDisabled,
       followUpMissingInfo,
@@ -865,6 +900,14 @@ export default {
 </script>
 
 <style lang="sass" scoped>
+.slot-summary
+  padding: 0
+  &-subtitle
+    font-style: italic
+    font-size: 16px
+    @media screen and (max-width: 767px)
+      font-size: 13px
+
 .course-status
   width: 7rem
   height: 2rem

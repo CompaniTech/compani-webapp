@@ -19,6 +19,10 @@
               @click="$emit('open-slot-edition', props.row)">
               Programmer
             </a>
+            <a v-else-if="col.name === 'address' && step.type !== ON_SITE && props.row.meetingLink"
+              class="link" :href="props.row.meetingLink" target="_blank">
+              Visio
+            </a>
             <q-btn v-else-if="col.name === 'actions' && props.row.startDate && canEdit" flat dense round size="sm"
               icon="edit" color="copper-grey-500" @click="$emit('open-slot-edition', props.row)" />
             <template v-else>{{ col.value }}</template>
@@ -101,6 +105,7 @@ export default {
       // Data
       isExpanded,
       columns,
+      ON_SITE,
       // Computed
       sortedSlots,
     };
