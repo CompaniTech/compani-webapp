@@ -10,11 +10,6 @@
           <div class="slot-section-title-subtitle">{{ formatSlotTitle.subtitle }}</div>
         </q-item-section>
       </q-item>
-      <div v-if="!course.slots.length && isVendorInterface && isRofOrVendorAdmin" class="row gutter-profile">
-        <ni-date-input class="col-xs-12 col-md-6" caption="Date de démarrage souhaitée"
-          :model-value="estimatedStartDate" @update:model-value="inputTmpEstimatedStartDate($event)"
-          @blur="updateEstimatedStartDate" :disabled="course.archivedAt" />
-      </div>
       <q-card class="q-pa-md">
         <q-item-section @click="showStepDetails" class="slots cursor-pointer bg-copper-grey-50 copper-grey-700">
           {{ showStepList ? 'Masquer' : 'Afficher' }} la liste des étapes de la formation
@@ -140,7 +135,6 @@ import Button from '@components/Button';
 import SlotEditionModal from '@components/courses/SlotEditionModal';
 import MultipleSlotCreationModal from '@components/courses/MultipleSlotCreationModal';
 import UploadCsvModal from '@components/courses/UploadCsvModal';
-import DateInput from '@components/form/DateInput';
 import { useCourses } from '@composables/courses';
 import { useCourseSlots } from '@composables/courseSlots';
 import { useAttendances } from '@composables/attendances';
@@ -165,16 +159,14 @@ export default {
     canEdit: { type: Boolean, default: false },
     loading: { type: Boolean, default: false },
     isRofOrVendorAdmin: { type: Boolean, default: false },
-    estimatedStartDate: { type: String, default: '' },
   },
   components: {
     'slot-edition-modal': SlotEditionModal,
     'ni-button': Button,
-    'ni-date-input': DateInput,
     'multiple-slot-creation-modal': MultipleSlotCreationModal,
     'upload-csv-modal': UploadCsvModal,
   },
-  emits: ['refresh', 'update', 'update:estimatedStartDate'],
+  emits: ['refresh'],
   setup (props, { emit }) {
     const { canEdit } = toRefs(props);
 
@@ -307,10 +299,6 @@ export default {
 
     const getSlotAddress = slot => get(slot, 'address.fullAddress') || 'Adresse non renseignée';
 
-    const updateEstimatedStartDate = () => emit('update');
-
-    const inputTmpEstimatedStartDate = event => emit('update:estimatedStartDate', event);
-
     const isElearningStep = step => step.type === E_LEARNING;
 
     const isPlannedStep = step => !!courseSlotsByStepAndDate.value[step.key] &&
@@ -400,8 +388,6 @@ export default {
       deleteCourseSlot,
       unplanSlot,
       setCourseSlot,
-      updateEstimatedStartDate,
-      inputTmpEstimatedStartDate,
       isElearningStep,
       isStepToPlan,
       isEmptyStep,
