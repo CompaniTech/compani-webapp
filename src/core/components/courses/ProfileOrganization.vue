@@ -64,8 +64,7 @@
       </div>
     </div>
     <ni-slot-container :can-edit="canEditSlots" :loading="courseLoading" @refresh="refreshCourse"
-      :is-rof-or-vendor-admin="isRofOrVendorAdmin" @update="updateCourse('estimatedStartDate')"
-      v-model:estimated-start-date="tmpCourse.estimatedStartDate" />
+      :is-rof-or-vendor-admin="isRofOrVendorAdmin" />
     <ni-trainee-container :loading="courseLoading" @refresh="refreshTraineeTable" @update="updateCourse('maxTrainees')"
       :validations="v$.tmpCourse" :potential-trainees="potentialTrainees"
       v-model:max-trainees="tmpCourse.maxTrainees" />
@@ -301,7 +300,7 @@ export default {
     const smsHistoriesModal = ref(false);
     const tmpInterlocutorId = ref('');
     const tmpTrainerRoles = ref([]);
-    const tmpCourse = ref({ misc: '', estimateStartDate: '', maxTrainees: 0, hasCertifyingTest: false });
+    const tmpCourse = ref({ misc: '', maxTrainees: 0, hasCertifyingTest: false });
     const operationsRepresentativeEditionModal = ref(false);
     const interlocutorModalLoading = ref(false);
     const interlocutorLabel = ref({ action: '', interlocutor: '' });
@@ -502,7 +501,7 @@ export default {
     });
 
     watch(course, async (newValue, oldValue) => {
-      tmpCourse.value = pick(course.value, ['misc', 'estimatedStartDate', 'maxTrainees', 'hasCertifyingTest']);
+      tmpCourse.value = pick(course.value, ['misc', 'maxTrainees', 'hasCertifyingTest']);
 
       if (!oldValue) return;
 

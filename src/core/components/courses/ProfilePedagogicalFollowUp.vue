@@ -1,5 +1,9 @@
 <template>
   <div>
+    <div v-if="!course.slots.length && isVendorInterface && isRofOrVendorAdmin" class="row gutter-profile">
+      <ni-date-input class="col-xs-12 col-md-6" caption="Date de démarrage souhaitée"
+        v-model="estimatedStartDate" @blur="updateEstimatedStartDate" :disable="isArchived" />
+    </div>
     <q-card v-if="isSingleCourse" class="q-mt-lg q-pa-md row items-center">
       <div class="text-weight-bold text-subtitle1">
         Mois effectif : {{ effectiveMonth ? `M${effectiveMonth}` : '—' }}
@@ -138,6 +142,7 @@ import ElearningFollowUpTable from '@components/courses/ElearningFollowUpTable';
 import QuestionnaireAnswersCell from '@components/courses/QuestionnaireAnswersCell';
 import BiColorButton from '@components/BiColorButton';
 import Banner from '@components/Banner';
+import DateInput from '@components/form/DateInput';
 import PrimaryButton from '@components/PrimaryButton';
 import QuestionnaireQRCodeCell from '@components/courses/QuestionnaireQRCodeCell';
 import CompletionCertificateTable from '@components/table/CompletionCertificateTable';
@@ -189,6 +194,7 @@ export default {
     'questionnaire-answers-cell': QuestionnaireAnswersCell,
     'ni-bi-color-button': BiColorButton,
     'ni-banner': Banner,
+    'ni-date-input': DateInput,
     'ni-questionnaire-qrcode-cell': QuestionnaireQRCodeCell,
     'completion-certificate-table': CompletionCertificateTable,
     'ni-primary-button': PrimaryButton,
@@ -239,6 +245,7 @@ export default {
     const modalLoading = ref(false);
 
     const course = computed(() => $store.state.course.course);
+    const estimatedStartDate = ref(course.value.estimatedStartDate);
 
     const loggedUser = computed(() => $store.state.main.loggedUser);
 
@@ -629,6 +636,21 @@ export default {
       }
     };
 
+    const updateEstimatedStartDate = async () => {
+      try {
+        if (course.value.estimatedStartDate === estimatedStartDate.value) return;
+
+        await Courses.update(profileId.value, { estimatedStartDate: estimatedStartDate.value });
+        NotifyPositive('Modification enregistrée.');
+
+        await $store.dispatch('course/fetchCourse', { courseId: profileId.value });
+      } catch (e) {
+        console.error(e);
+        estimatedStartDate.value = course.value.estimatedStartDate;
+        NotifyNegative('Erreur lors de la modification.');
+      }
+    };
+
     const created = async () => {
       const promises = [getFollowUp()];
       if (!isSingleCourse.value) {
@@ -679,6 +701,7 @@ export default {
       newCompletionCertificate,
       modalLoading,
       disableButton,
+      estimatedStartDate,
       // Computed
       course,
       courseHasElearningStep,
@@ -718,6 +741,7 @@ export default {
       addCompletionCertificate,
       generateCompletionCertificate,
       validateCompletionCertificateDeletion,
+      updateEstimatedStartDate,
     };
   },
 };
