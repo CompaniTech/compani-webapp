@@ -89,7 +89,8 @@ import {
   INTERRUPTED_COURSES,
   DEFAULT_STUDY_TRACK_MONTHS,
 } from '@data/constants';
-import { integerNumber, positiveNumber, strictPositiveNumber, studyTrackValidation } from '@helpers/vuelidateCustomVal';
+import { integerNumber, positiveNumber, strictPositiveNumber } from '@helpers/vuelidateCustomVal';
+import { studyTrackValidation } from '@helpers/studyTracks';
 import CompaniDate from '@helpers/dates/companiDates';
 import { ascendingSort, secondsToHours } from '@helpers/dates/utils';
 import { isInterrupted } from '@helpers/courses';

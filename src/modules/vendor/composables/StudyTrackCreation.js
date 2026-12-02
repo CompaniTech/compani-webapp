@@ -1,6 +1,6 @@
 import { ref, computed } from 'vue';
 import useVuelidate from '@vuelidate/core';
-import { studyTrackValidation } from '@helpers/vuelidateCustomVal';
+import { studyTrackValidation } from '@helpers/studyTracks';
 import StudyTracks from '@api/StudyTracks';
 import { hoursToSeconds } from '@helpers/dates/utils';
 import { E_LEARNING, DEFAULT_STUDY_TRACK_MONTHS } from '@data/constants';

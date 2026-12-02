@@ -1,9 +1,9 @@
 import axios from 'axios';
-import { helpers, email, required, requiredIf } from '@vuelidate/validators';
+import { helpers, email } from '@vuelidate/validators';
 import { isValidIBAN, isValidBIC } from 'ibantools';
-import { FILL_THE_GAPS_MAX_GAPS_COUNT, MAX_STUDY_TRACK_MONTHS } from '@data/constants';
+import { FILL_THE_GAPS_MAX_GAPS_COUNT } from '@data/constants';
 import { isGreaterThan, isGreaterThanOrEqual } from '@helpers/numbers';
-import { isMaskedBankDetail, removeDiacritics } from '@helpers/utils';
+import { isMaskedBankDetail } from '@helpers/utils';
 import CompaniDate from '@helpers/dates/companiDates';
 
 export const frPhoneNumber = (value) => {
@@ -79,31 +79,6 @@ export const fractionDigits = digits => value => new RegExp(`^\\d*(\\.\\d{0,${di
 export const everyFractionDigits = digits => values => (values || []).every(fractionDigits(digits));
 
 export const hasNonZeroValue = values => (values || []).some(value => Number(value) > 0);
-
-export const studyTrackValidation = (isNameRequired = false, getUsedNames = () => []) => ({
-  name: {
-    required: requiredIf((_, studyTrack) => isNameRequired || !!studyTrack.isReusable),
-    notAlreadyUsed: (value, studyTrack) => !studyTrack.isReusable ||
-      !getUsedNames().some(name => removeDiacritics(name).toLowerCase() === removeDiacritics(value).toLowerCase()),
-  },
-  monthsCount: {
-    required,
-    strictPositiveNumber,
-    integerNumber,
-    maxStudyTrackMonths: value => Number(value) <= MAX_STUDY_TRACK_MONTHS,
-  },
-  detailsPerStep: {
-    $each: helpers.forEach({ durations: { oneDecimal: everyFractionDigits(1), hasNonZeroValue } }),
-  },
-  eLearningDurations: {
-    oneDecimal: everyFractionDigits(1),
-    hasNonZeroValue: value => !value || hasNonZeroValue(value),
-  },
-  milestones: {
-    $each: helpers.forEach({ label: { required }, targets: { required }, month: { required } }),
-    uniqueLabels: milestones => new Set(milestones.map(m => m.label)).size === milestones.length,
-  },
-});
 
 export const validHour = value => !value || !!value.match(/^[0-1][0-9]:[0-5][0-9]$|^2[0-3]:[0-5][0-9]$/);
 
