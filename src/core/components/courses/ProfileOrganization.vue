@@ -63,8 +63,7 @@
         </div>
       </div>
     </div>
-    <ni-slot-container :can-edit="canEditSlots" :loading="courseLoading" @refresh="refreshCourse"
-      :is-rof-or-vendor-admin="isRofOrVendorAdmin" />
+    <ni-slot-container :can-edit="canEditSlots" @refresh="refreshCourse" />
     <ni-trainee-container :loading="courseLoading" @refresh="refreshTraineeTable" @update="updateCourse('maxTrainees')"
       :validations="v$.tmpCourse" :potential-trainees="potentialTrainees"
       v-model:max-trainees="tmpCourse.maxTrainees" />

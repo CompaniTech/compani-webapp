@@ -16,7 +16,11 @@
       </div>
     </q-card>
     <div class="q-mt-lg q-mb-xl">
-      <p class="text-weight-bold">Créneaux et émargements · par étape</p>
+      <div class="row items-center justify-between q-mb-md">
+        <p class="text-weight-bold q-mb-none">Créneaux et émargements · par étape</p>
+        <ni-button v-if="isRofOrVendorAdmin && isVendorInterface" label="Importer des créneaux" color="primary"
+          icon="upload" @click="openSlotsCsvUploadModal" />
+      </div>
       <step-slot-card v-for="step in onSiteOrRemoteSteps" :key="step._id" :step="step" :course="course"
         :index="course.subProgram.steps.findIndex(s => s._id === step._id)" :slots="slotsByStep[step._id]"
         :can-create-slot="canCreateSlot" @add-slots="openMultipleSlotCreationModal" :can-edit="canEditSlots"
@@ -136,6 +140,9 @@
     <multiple-slot-creation-modal v-model="multipleSlotCreationModal" v-model:slots-to-add="slotsToAdd"
       @hide="resetCreationModal" @submit="createCourseSlots" :validations="courseSlotValidations.slotsToAdd"
       :loading="slotCreationLoading" />
+
+    <upload-csv-modal v-model="csvUploadModal" @hide="resetCsvUploadModal" @submit="uploadSlotsCsv"
+      v-model:csv="csv" :loading="csvLoading" :validations="courseSlotValidations.csv" :constraints="constraints" />
   </div>
 </template>
 
@@ -168,6 +175,8 @@ import CompletionCertificateTable from '@components/table/CompletionCertificateT
 import StepSlotCard from '@components/courses/StepSlotCard';
 import MultipleSlotCreationModal from '@components/courses/MultipleSlotCreationModal';
 import SlotEditionModal from '@components/courses/SlotEditionModal';
+import UploadCsvModal from '@components/courses/UploadCsvModal';
+import Button from '@components/Button';
 import {
   E_LEARNING,
   INTER_B2B,
@@ -227,6 +236,8 @@ export default {
     'step-slot-card': StepSlotCard,
     'multiple-slot-creation-modal': MultipleSlotCreationModal,
     'slot-edition-modal': SlotEditionModal,
+    'upload-csv-modal': UploadCsvModal,
+    'ni-button': Button,
   },
   props: {
     profileId: { type: String, required: true },
@@ -349,6 +360,10 @@ export default {
       isPlannedSlot,
       multipleSlotCreationModal,
       slotsToAdd,
+      csvUploadModal,
+      csvLoading,
+      csv,
+      constraints,
       traineeOptions: slotTraineeOptions,
       trainerOptions,
       addressOptions,
@@ -365,6 +380,9 @@ export default {
       openMultipleSlotCreationModal,
       createCourseSlots,
       resetCreationModal,
+      openSlotsCsvUploadModal,
+      resetCsvUploadModal,
+      uploadSlotsCsv,
       courseSlotValidations,
     } = useCourseSlots(course, refreshCourse);
 
@@ -775,6 +793,10 @@ export default {
       editionModal,
       isOnlySlot,
       isPlannedSlot,
+      csvUploadModal,
+      csvLoading,
+      csv,
+      constraints,
       // Computed
       course,
       courseHasElearningStep,
@@ -834,6 +856,9 @@ export default {
       deleteCourseSlot,
       unplanSlot,
       setCourseSlot,
+      openSlotsCsvUploadModal,
+      resetCsvUploadModal,
+      uploadSlotsCsv,
     };
   },
 };
