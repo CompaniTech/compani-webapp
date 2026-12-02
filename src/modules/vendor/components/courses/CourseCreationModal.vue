@@ -73,11 +73,11 @@
         <template v-if="selectedStudyTrack">
           <q-checkbox :model-value="!!newCourse.studyTrack.isReusable" dense class="q-mb-md"
             label="Rendre ce parcours modifié réutilisable pour d'autres formations"
-            @update:model-value="updateStudyTrack({ isReusable: $event })" />
+            @update:model-value="updateStudyTrack($event, 'isReusable')" />
           <ni-input v-if="newCourse.studyTrack.isReusable" in-modal required-field caption="Nom du parcours type"
             :model-value="newCourse.studyTrack.name" :error="validations.studyTrack.name.$error"
             :error-message="studyTrackNameError" @blur="validations.studyTrack.name.$touch"
-            @update:model-value="updateStudyTrack({ name: $event.trim() })" />
+            @update:model-value="updateStudyTrack($event.trim(), 'name')" />
           <study-track-table :study-track="newCourse.studyTrack" :validations="validations.studyTrack"
             :show-errors="showErrors" @update:study-track="update($event, 'studyTrack')"
             :reference="selectedStudyTrack" />
@@ -227,9 +227,9 @@ export default {
       emit('submit');
     };
 
-    const updateStudyTrack = (event) => {
-      const isNotReusable = event.isReusable === false;
-      update({ ...newCourse.value.studyTrack, ...event, ...(isNotReusable && { name: '' }) }, 'studyTrack');
+    const updateStudyTrack = (event, path) => {
+      const isNotReusable = path === 'isReusable' && event === false;
+      update({ ...newCourse.value.studyTrack, [path]: event, ...(isNotReusable && { name: '' }) }, 'studyTrack');
       if (isNotReusable) validations.value.studyTrack.name.$reset();
     };
 
