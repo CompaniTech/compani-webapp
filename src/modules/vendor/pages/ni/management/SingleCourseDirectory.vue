@@ -38,8 +38,8 @@
 
     <course-creation-modal v-model="courseCreationModal" v-model:new-course="newCourse" :programs="programs"
       :validations="v$.newCourse" :loading="modalLoading" @hide="resetCreationModal"
-      @submit="createCourse([SINGLE])" :admin-user-options="adminUserOptions"
-      :trainee-options="traineeOptions" :course-types="SINGLE_TYPE" />
+      @submit="createCourse([SINGLE])" :admin-user-options="adminUserOptions" :trainee-options="traineeOptions"
+      :course-types="SINGLE_TYPE" :study-track-list="studyTrackList" @select-study-track="selectStudyTrack" />
 
     <upload-csv-modal v-model="csvUploadModal" @hide="resetCsvUploadModal" @submit="uploadTraineesCsv" v-model:csv="csv"
       :loading="modalLoading" :validations="v$.csv" :constraints="constraints" />
@@ -87,10 +87,12 @@ import {
   UNARCHIVED_COURSES,
   DD_MM_YYYY,
   INTERRUPTED_COURSES,
+  DEFAULT_STUDY_TRACK_MONTHS,
 } from '@data/constants';
 import { integerNumber, positiveNumber, strictPositiveNumber } from '@helpers/vuelidateCustomVal';
+import { studyTrackValidation } from '@helpers/studyTracks';
 import CompaniDate from '@helpers/dates/companiDates';
-import { ascendingSort } from '@helpers/dates/utils';
+import { ascendingSort, secondsToHours } from '@helpers/dates/utils';
 import { isInterrupted } from '@helpers/courses';
 import store from 'src/store/index';
 
@@ -127,6 +129,13 @@ export default {
       trainee: '',
       prices: { global: '', trainerFees: '' },
       tradeName: '',
+      studyTrack: {
+        subProgram: { _id: '', steps: [] },
+        name: '',
+        monthsCount: DEFAULT_STUDY_TRACK_MONTHS,
+        detailsPerStep: [],
+        milestones: [],
+      },
     });
     const holdingOptions = ref([]);
     const programs = ref([]);
@@ -145,11 +154,12 @@ export default {
           <span class="text-weight-bold">tradeName</span> sont obligatoires.</li>
         <li>Les autres champs (<span class="text-weight-bold">email</span>, <span class="text-weight-bold">phone</span>,
           <span class="text-weight-bold">countryCode</span>, <span class="text-weight-bold">suffix</span>, 
-          <span class="text-weight-bold">coach</span>, <span class="text-weight-bold">architect</span> et
-          <span class="text-weight-bold">estimatedStartDate</span>) sont optionnels.
+          <span class="text-weight-bold">coach</span>, <span class="text-weight-bold">architect</span>,
+          <span class="text-weight-bold">estimatedStartDate</span> et <span class="text-weight-bold">studyTrack</span>)
+          sont optionnels.
         <li>Assurez-vous de rentrer un format d'email, d'indicatif téléphonique (+33), de téléphone (10 chiffres), de 
           sous-programme (id), de chargé des opérations/coach/architecte (email) et de date de début (AAAA-MM-JJ)
-          valide.</li>
+          valide. Le parcours type doit être le nom d'un parcours par défaut ou réutilisable.</li>
         <li>Si vous ne connaissez pas l'email d'un apprenant, pensez à remplir le champ <span class="text-weight-bold">
           suffix</span> (@xxx.xx).</li>
       </ul>
@@ -212,6 +222,7 @@ export default {
 
     const rules = computed(() => ({
       newCourse: {
+        studyTrack: studyTrackValidation(false, () => usedStudyTrackNames.value),
         program: { required },
         subProgram: { required },
         tradeName: { required },
@@ -235,10 +246,50 @@ export default {
     const {
       refreshActiveCourses,
       refreshArchivedCourses,
+      refreshStudyTracks,
       createCourse,
       modalLoading,
       courseCreationModal,
+      studyTrackList,
     } = useCourseCreation(newCourse, activeCourses, archivedCourses, v$);
+
+    const usedStudyTrackNames = computed(() => studyTrackList.value
+      .filter(st => st.subProgram === newCourse.value.subProgram)
+      .map(st => st.name));
+
+    const selectStudyTrack = (selectedStudyTrack) => {
+      if (!selectedStudyTrack) {
+        newCourse.value.studyTrack = {
+          subProgram: { _id: '', steps: [] },
+          name: '',
+          monthsCount: DEFAULT_STUDY_TRACK_MONTHS,
+          detailsPerStep: [],
+          milestones: [],
+        };
+        v$.value.newCourse.studyTrack.$reset();
+        return;
+      }
+
+      const details = selectedStudyTrack.detailsPerStep || [];
+      const { eLearningDurations } = selectedStudyTrack;
+
+      newCourse.value.studyTrack = {
+        name: '',
+        subProgram: {
+          _id: selectedStudyTrack.subProgram,
+          steps: details.map(d => ({ _id: d.step._id, name: d.step.name })),
+        },
+        monthsCount: (details.length ? details[0].durations : eLearningDurations).length,
+        detailsPerStep: details.map(d => ({
+          step: d.step._id,
+          durations: d.durations.map(secondsToHours),
+          targets: d.targets || [],
+        })),
+        ...eLearningDurations && { eLearningDurations: eLearningDurations.map(secondsToHours) },
+        milestones: selectedStudyTrack.milestones || [],
+        isReusable: false,
+      };
+    };
 
     const refreshPrograms = async () => {
       try {
@@ -287,6 +338,7 @@ export default {
       courseCreationModal.value = true;
 
       if (!traineeOptions.value.length) await refreshTrainees();
+      if (!studyTrackList.value.length) await refreshStudyTracks();
     };
 
     const resetCreationModal = () => {
@@ -305,6 +357,13 @@ export default {
         certificateGenerationMode: MONTHLY,
         trainee: '',
         prices: { global: '', trainerFees: '' },
+        studyTrack: {
+          subProgram: { _id: '', steps: [] },
+          name: '',
+          monthsCount: DEFAULT_STUDY_TRACK_MONTHS,
+          detailsPerStep: [],
+          milestones: [],
+        },
       };
     };
 
@@ -447,6 +506,8 @@ export default {
       courseCreationModal,
       modalLoading,
       newCourse,
+      studyTrackList,
+      selectStudyTrack,
       programs,
       adminUserOptions,
       statusOptions,

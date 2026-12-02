@@ -1,10 +1,9 @@
 import { ref, computed } from 'vue';
 import useVuelidate from '@vuelidate/core';
-import { required, helpers } from '@vuelidate/validators';
-import { strictPositiveNumber, integerNumber, everyFractionDigits, hasNonZeroValue } from '@helpers/vuelidateCustomVal';
+import { studyTrackValidation } from '@helpers/studyTracks';
 import StudyTracks from '@api/StudyTracks';
-import { multiply, toNumber } from '@helpers/numbers';
-import { E_LEARNING, DEFAULT_STUDY_TRACK_MONTHS, MAX_STUDY_TRACK_MONTHS } from '@data/constants';
+import { hoursToSeconds } from '@helpers/dates/utils';
+import { E_LEARNING, DEFAULT_STUDY_TRACK_MONTHS } from '@data/constants';
 import { NotifyNegative, NotifyWarning, NotifyPositive } from '@components/popup/notify';
 
 export const useStudyTrackCreation = (modalLoading, refreshProgram) => {
@@ -18,28 +17,8 @@ export const useStudyTrackCreation = (modalLoading, refreshProgram) => {
     milestones: [],
   });
 
-  const rules = computed(() => ({
-    newStudyTrack: {
-      name: { required },
-      monthsCount: {
-        required,
-        strictPositiveNumber,
-        integerNumber,
-        maxStudyTrackMonths: value => Number(value) <= MAX_STUDY_TRACK_MONTHS,
-      },
-      detailsPerStep: {
-        $each: helpers.forEach({ durations: { oneDecimal: everyFractionDigits(1), hasNonZeroValue } }),
-      },
-      eLearningDurations: {
-        oneDecimal: everyFractionDigits(1),
-        hasNonZeroValue: value => !value || hasNonZeroValue(value),
-      },
-      milestones: { $each: helpers.forEach({ label: { required }, targets: { required }, month: { required } }) },
-    },
-  }));
+  const rules = computed(() => ({ newStudyTrack: studyTrackValidation(true) }));
   const v$ = useVuelidate(rules, { newStudyTrack });
-
-  const toSeconds = hours => toNumber(multiply(hours || 0, 3600));
 
   const formatPayload = (studyTrack) => {
     const { detailsPerStep, eLearningDurations, milestones } = studyTrack;
@@ -49,10 +28,10 @@ export const useStudyTrackCreation = (modalLoading, refreshProgram) => {
       subProgram: studyTrack.subProgram._id,
       detailsPerStep: detailsPerStep.map(d => ({
         step: d.step,
-        durations: d.durations.map(toSeconds),
+        durations: d.durations.map(hoursToSeconds),
         ...d.targets.length && { targets: d.targets },
       })),
-      ...eLearningDurations && { eLearningDurations: eLearningDurations.map(toSeconds) },
+      ...eLearningDurations && { eLearningDurations: eLearningDurations.map(hoursToSeconds) },
       ...milestones.length && { milestones },
     };
   };

@@ -3,12 +3,15 @@ import get from 'lodash/get';
 import omit from 'lodash/omit';
 import pickBy from 'lodash/pickBy';
 import Courses from '@api/Courses';
+import StudyTracks from '@api/StudyTracks';
 import { NotifyNegative, NotifyPositive, NotifyWarning } from '@components/popup/notify';
 import { BLENDED, OPERATIONS } from '@data/constants';
+import { hoursToSeconds } from '@helpers/dates/utils';
 
 export const useCourseCreation = (newCourse, activeCourses, archivedCourses, v$) => {
   const modalLoading = ref(false);
   const courseCreationModal = ref(false);
+  const studyTrackList = ref([]);
 
   const refreshActiveCourses = async (types) => {
     try {
@@ -32,14 +35,49 @@ export const useCourseCreation = (newCourse, activeCourses, archivedCourses, v$)
     }
   };
 
+  const formatStudyTrackPayload = (studyTrack) => {
+    const { detailsPerStep, eLearningDurations, milestones, isReusable, name } = studyTrack;
+
+    return {
+      ...isReusable && { name, isReusable },
+      subProgram: studyTrack.subProgram._id,
+      detailsPerStep: detailsPerStep.map(d => ({
+        step: d.step,
+        durations: d.durations.map(hoursToSeconds),
+        ...d.targets.length && { targets: d.targets },
+      })),
+      ...eLearningDurations && { eLearningDurations: eLearningDurations.map(hoursToSeconds) },
+      ...milestones.length && { milestones },
+    };
+  };
+
+  const refreshStudyTracks = async () => {
+    try {
+      studyTrackList.value = await StudyTracks.list();
+    } catch (e) {
+      console.error(e);
+      studyTrackList.value = [];
+    }
+  };
+
+  const createCourseStudyTrack = async (payload) => {
+    try {
+      await StudyTracks.create(payload);
+      if (payload.isReusable) await refreshStudyTracks();
+    } catch (e) {
+      console.error(e);
+      NotifyNegative('La formation a été créée, mais son parcours type n\'a pas pu être enregistré.');
+    }
+  };
+
   const createCourse = async (types) => {
     try {
       v$.value.newCourse.$touch();
       if (v$.value.newCourse.$error) return NotifyWarning('Champ(s) invalide(s)');
 
       modalLoading.value = true;
-      await Courses.create({
-        ...pickBy(omit(newCourse.value, ['program', 'prices'])),
+      const course = await Courses.create({
+        ...pickBy(omit(newCourse.value, ['program', 'prices', 'studyTrack'])),
         ...get(newCourse.value, 'prices.global') && {
           prices: {
             global: newCourse.value.prices.global,
@@ -52,6 +90,10 @@ export const useCourseCreation = (newCourse, activeCourses, archivedCourses, v$)
       courseCreationModal.value = false;
       NotifyPositive('Formation créée.');
 
+      if (get(newCourse.value, 'studyTrack.subProgram._id')) {
+        const payload = formatStudyTrackPayload(newCourse.value.studyTrack);
+        await createCourseStudyTrack({ ...payload, course: course._id });
+      }
       await refreshActiveCourses(types);
     } catch (e) {
       console.error(e);
@@ -65,9 +107,11 @@ export const useCourseCreation = (newCourse, activeCourses, archivedCourses, v$)
     // Data
     modalLoading,
     courseCreationModal,
+    studyTrackList,
     // Methods
     createCourse,
     refreshActiveCourses,
     refreshArchivedCourses,
+    refreshStudyTracks,
   };
 };

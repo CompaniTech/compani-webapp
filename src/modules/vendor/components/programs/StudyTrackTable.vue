@@ -15,6 +15,13 @@
           <span v-if="index"> · </span>{{ item.label }} <b>{{ formatHours(item.hours) }} h</b>
         </template>
       </span>
+      <template v-if="reference">
+        <span>Parcours type <b>{{ formatHours(referenceTotalHours) }} h</b></span>
+        <span v-if="!modifications.length" class="modification-pill conform">Conforme au parcours type</span>
+        <span v-for="modification in modifications" :key="modification" class="modification-pill modified">
+          {{ modification }}
+        </span>
+      </template>
     </div>
     <p v-if="validations.monthsCount.$error" class="text-caption text-secondary q-mt-sm q-mb-none">
       {{ monthsCountError }}
@@ -24,17 +31,18 @@
       <table class="durations-table">
         <thead>
           <tr>
-            <th scope="col" class="row-head">Action de formation</th>
+            <th scope="col" class="row-head">Étapes de formation</th>
             <th scope="col" class="total-col">Total (h)</th>
             <th v-for="month in columnsCount" :key="month" scope="col">M{{ month }}</th>
           </tr>
         </thead>
         <tbody>
           <tr v-for="(row, rowIndex) in rows" :key="row.key">
-            <th scope="row" class="row-head">
+            <th scope="row" class="row-head" :class="{ 'modified-row-head': areTargetsModified(row) }">
               <div class="row items-center no-wrap">
                 <span :class="{ 'text-secondary': hasRowError(row.durations) }">{{ row.name }}</span>
                 <q-btn v-if="row.targets" flat round dense size="xs" icon="add" class="q-ml-xs">
+                  <q-tooltip>Ajouter les acteurs concernés par l’étape</q-tooltip>
                   <q-menu>
                     <div class="q-pa-sm">
                       <ni-option-group type="checkbox" :model-value="row.targets" :display-caption="false"
@@ -54,6 +62,7 @@
             <td v-for="(duration, monthIndex) in row.durations" :key="monthIndex">
               <q-input dense outlined type="number" min="0" step="0.5" placeholder="–" input-class="text-center"
                 hide-bottom-space no-error-icon class="duration-input" :model-value="getDisplayedDuration(duration)"
+                :class="{ 'modified-cell': isCellModified(row, monthIndex) }"
                 @update:model-value="updateDuration($event, rowIndex, monthIndex)"
                 @blur="roundDuration(rowIndex, monthIndex)" />
             </td>
@@ -88,14 +97,15 @@
       <p class="text-weight-bold q-mb-none">Jalons</p>
       <ni-secondary-button label="Ajouter un jalon" icon="add" @click="addMilestone" />
     </div>
-    <div v-for="(milestone, index) in studyTrack.milestones" :key="index" class="milestone-grid milestone-row">
+    <div v-for="(milestone, index) in studyTrack.milestones" :key="index" class="milestone-grid milestone-row"
+      :class="{ 'modified-milestone': isMilestoneModified(milestone) }">
       <ni-select in-modal caption="Mois" required-field :model-value="milestone.month" :options="monthOptions"
         :error="milestoneErrors[index].month" :error-message="REQUIRED_LABEL"
         @update:model-value="updateMilestone($event, index, 'month')" />
       <ni-input in-modal caption="Libellé" required-field :model-value="milestone.label"
-        :error="milestoneErrors[index].label" :error-message="REQUIRED_LABEL"
+        :error="!!milestoneErrors[index].label" :error-message="milestoneErrors[index].label"
         @update:model-value="updateMilestone($event.trim(), index, 'label')" />
-      <ni-select in-modal multiple caption="Cibles" required-field :model-value="milestone.targets"
+      <ni-select in-modal multiple caption="Acteurs concernés" required-field :model-value="milestone.targets"
         :options="MILESTONE_TARGET_OPTIONS" :error="milestoneErrors[index].targets" :error-message="REQUIRED_LABEL"
         :blur-on-selection="false" @update:model-value="updateMilestone($event, index, 'targets')" />
       <div>
@@ -111,6 +121,7 @@ import { toRefs, computed } from 'vue';
 import { REQUIRED_LABEL, MILESTONE_TARGET_OPTIONS, STEP_TARGET_OPTIONS, MAX_STUDY_TRACK_MONTHS } from '@data/constants';
 import { everyFractionDigits, hasNonZeroValue } from '@helpers/vuelidateCustomVal';
 import { toFixedToFloat } from '@helpers/numbers';
+import { hoursToSeconds, secondsToHours } from '@helpers/dates/utils';
 import Input from '@components/form/Input';
 import Select from '@components/form/Select';
 import OptionGroup from '@components/form/OptionGroup';
@@ -121,6 +132,7 @@ export default {
   name: 'StudyTrackTable',
   props: {
     studyTrack: { type: Object, default: () => ({ subProgram: { steps: [] }, detailsPerStep: [], milestones: [] }) },
+    reference: { type: Object, default: null },
     validations: { type: Object, default: () => ({}) },
     showErrors: { type: Boolean, default: false },
   },
@@ -133,7 +145,7 @@ export default {
   },
   emits: ['update:study-track'],
   setup (props, { emit }) {
-    const { studyTrack, validations, showErrors } = toRefs(props);
+    const { studyTrack, reference, validations, showErrors } = toRefs(props);
 
     const columnsCount = computed(() => {
       if (studyTrack.value.detailsPerStep?.length) return studyTrack.value.detailsPerStep[0].durations.length;
@@ -148,8 +160,15 @@ export default {
 
     const monthsCountError = `La durée du parcours doit être un nombre entier entre 1 et ${MAX_STUDY_TRACK_MONTHS}`;
 
-    const milestoneErrors = computed(() => (studyTrack.value.milestones || []).map(m => ({
-      label: showErrors.value && !m.label.trim(),
+    const getLabelError = (milestone, milestones) => {
+      if (!milestone.label.trim()) return REQUIRED_LABEL;
+      if (milestones.filter(m => m.label === milestone.label).length > 1) return 'Ce libellé est déjà utilisé';
+
+      return '';
+    };
+
+    const milestoneErrors = computed(() => (studyTrack.value.milestones || []).map((m, _, milestones) => ({
+      label: showErrors.value ? getLabelError(m, milestones) : '',
       targets: showErrors.value && !m.targets.length,
       month: showErrors.value && m.month === null,
     })));
@@ -195,6 +214,76 @@ export default {
     });
 
     const getTargetLabel = value => MILESTONE_TARGET_OPTIONS.find(option => option.value === value)?.label || value;
+
+    const getReferenceDetail = row => (reference.value.detailsPerStep || []).find(d => d.step._id === row.key);
+
+    const getReferenceDurations = row => (row.isELearning
+      ? reference.value.eLearningDurations
+      : getReferenceDetail(row)?.durations) || [];
+
+    const isCellModified = (row, monthIndex) => !!reference.value &&
+      hoursToSeconds(row.durations[monthIndex]) !== (getReferenceDurations(row)[monthIndex] || 0);
+
+    const areTargetsModified = row => !!reference.value && !!row.targets &&
+      [...row.targets].sort().join() !== [...(getReferenceDetail(row)?.targets || [])].sort().join();
+
+    const referenceMonthsCount = computed(() => {
+      if (!reference.value) return 0;
+
+      return (reference.value.detailsPerStep?.length
+        ? reference.value.detailsPerStep[0].durations
+        : reference.value.eLearningDurations || []).length;
+    });
+
+    const referenceTotalHours = computed(() => {
+      if (!reference.value) return 0;
+
+      const durations = [
+        ...(reference.value.detailsPerStep || []).flatMap(d => d.durations),
+        ...(reference.value.eLearningDurations || []),
+      ];
+
+      return secondsToHours(durations.reduce((acc, duration) => acc + duration, 0));
+    });
+
+    const getMilestoneKey = m => `${m.month}|${m.label}|${[...m.targets].sort().join()}`;
+
+    const referenceMilestoneKeys = computed(() => (reference.value?.milestones || []).map(getMilestoneKey));
+
+    const isMilestoneModified = milestone => !!reference.value &&
+      !referenceMilestoneKeys.value.includes(getMilestoneKey(milestone));
+
+    const modifiedMilestonesCount = computed(() => {
+      const referenceKeys = referenceMilestoneKeys.value;
+      const currentKeys = studyTrack.value.milestones.map(getMilestoneKey);
+
+      return Math.max(
+        currentKeys.filter(key => !referenceKeys.includes(key)).length,
+        referenceKeys.filter(key => !currentKeys.includes(key)).length
+      );
+    });
+
+    const modifications = computed(() => {
+      if (!reference.value) return [];
+
+      const modifiedCellsCount = rows.value
+        .reduce((acc, row) => acc + row.durations.filter((_, i) => isCellModified(row, i)).length, 0);
+      const modifiedTargetsCount = rows.value.filter(areTargetsModified).length;
+      const quantity = (count, singular, plural) => `${count} ${count > 1 ? plural : singular}`;
+
+      return [
+        ...modifiedCellsCount ? [quantity(modifiedCellsCount, 'case modifiée', 'cases modifiées')] : [],
+        ...modifiedTargetsCount
+          ? [`Acteurs modifiés sur ${quantity(modifiedTargetsCount, 'étape', 'étapes')}`]
+          : [],
+        ...modifiedMilestonesCount.value
+          ? [quantity(modifiedMilestonesCount.value, 'jalon modifié', 'jalons modifiés')]
+          : [],
+        ...referenceMonthsCount.value !== columnsCount.value
+          ? [`Durée modifiée (parcours type : ${referenceMonthsCount.value} mois)`]
+          : [],
+      ];
+    });
 
     const milestoneLabelsByMonth = computed(() => Array.from({ length: columnsCount.value }, (_, i) => (
       (studyTrack.value.milestones || []).filter(m => m.month === i).map(m => m.label || 'Sans libellé')
@@ -281,6 +370,11 @@ export default {
       totalHours,
       targetTotals,
       milestoneLabelsByMonth,
+      referenceTotalHours,
+      modifications,
+      isCellModified,
+      areTargetsModified,
+      isMilestoneModified,
       hasHoursError,
       hasEmptyRowError,
       // Methods
@@ -414,4 +508,21 @@ $row-head-width: 260px
     font-size: 12px
   :deep(.q-field__native)
     row-gap: 0
+.modification-pill
+  padding: 2px 10px
+  border-radius: 15px
+  font-weight: 500
+  &.conform
+    background-color: $green-100
+  &.modified
+    background-color: $yellow-200
+.modified-cell
+  :deep(.q-field__control)
+    background-color: $yellow-200
+.modified-milestone
+  background-color: $yellow-200
+  border-radius: 4px
+  box-shadow: 0 0 0 6px $yellow-200
+.durations-table .modified-row-head
+  background-color: $yellow-200
 </style>
