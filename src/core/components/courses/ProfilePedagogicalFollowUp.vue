@@ -19,7 +19,8 @@
       <p class="text-weight-bold">Créneaux et émargements · par étape</p>
       <step-slot-card v-for="step in onSiteOrRemoteSteps" :key="step._id" :step="step" :course="course"
         :index="course.subProgram.steps.findIndex(s => s._id === step._id)" :slots="slotsByStep[step._id]"
-        :can-create-slot="canCreateSlot" @add-slots="openMultipleSlotCreationModal" />
+        :can-create-slot="canCreateSlot" @add-slots="openMultipleSlotCreationModal" :can-edit="canEditSlots"
+        @open-slot-edition="openEditionModal" />
     </div>
     <div class="q-mt-lg q-mb-xl">
       <p class="text-weight-bold">Émargements</p>
@@ -124,6 +125,14 @@
       @submit="addCompletionCertificate" :validations="v$.newCompletionCertificate" :trainee-options="traineeOptions"
       :month-options="monthOptions" />
 
+    <slot-edition-modal v-model="editionModal" :edited-course-slot="editedCourseSlot" :step-types="stepTypes"
+      :validations="courseSlotValidations.editedCourseSlot" @hide="resetEditionModal" :loading="slotModalLoading"
+      @delete="deleteCourseSlot" @submit="updateCourseSlot" @update="setCourseSlot" :is-only-slot="isOnlySlot"
+      :is-planned-slot="isPlannedSlot" @unplan-slot="unplanSlot" :can-create-slot="canCreateSlot"
+      :trainee-options="slotTraineeOptions" :can-update-concerned-trainees="canUpdateConcernedTrainees"
+      :trainer-options="trainerOptions" :can-update-slot-trainers="canUpdateSlotTrainers"
+      :address-options="addressOptions" />
+
     <multiple-slot-creation-modal v-model="multipleSlotCreationModal" v-model:slots-to-add="slotsToAdd"
       @hide="resetCreationModal" @submit="createCourseSlots" :validations="courseSlotValidations.slotsToAdd"
       :loading="slotCreationLoading" />
@@ -158,8 +167,11 @@ import QuestionnaireQRCodeCell from '@components/courses/QuestionnaireQRCodeCell
 import CompletionCertificateTable from '@components/table/CompletionCertificateTable';
 import StepSlotCard from '@components/courses/StepSlotCard';
 import MultipleSlotCreationModal from '@components/courses/MultipleSlotCreationModal';
+import SlotEditionModal from '@components/courses/SlotEditionModal';
 import {
   E_LEARNING,
+  INTER_B2B,
+  SINGLE,
   SHORT_DURATION_H_MM,
   DD_MM_YYYY,
   END_OF_COURSE,
@@ -214,6 +226,7 @@ export default {
     'completion-certificate-addition-modal': CompletionCertificateAdditionModal,
     'step-slot-card': StepSlotCard,
     'multiple-slot-creation-modal': MultipleSlotCreationModal,
+    'slot-edition-modal': SlotEditionModal,
   },
   props: {
     profileId: { type: String, required: true },
@@ -300,14 +313,33 @@ export default {
 
     const {
       slotCreationLoading,
+      modalLoading: slotModalLoading,
+      editedCourseSlot,
+      editionModal,
+      isOnlySlot,
+      isPlannedSlot,
       multipleSlotCreationModal,
       slotsToAdd,
+      traineeOptions: slotTraineeOptions,
+      trainerOptions,
+      addressOptions,
+      stepTypes,
       canCreateSlot,
+      canUpdateConcernedTrainees,
+      canUpdateSlotTrainers,
+      openEditionModal,
+      resetEditionModal,
+      updateCourseSlot,
+      deleteCourseSlot,
+      unplanSlot,
+      setCourseSlot,
       openMultipleSlotCreationModal,
       createCourseSlots,
       resetCreationModal,
       courseSlotValidations,
     } = useCourseSlots(course, refreshCourse);
+
+    const canEditSlots = computed(() => !(isClientInterface && [INTER_B2B, SINGLE].includes(course.value.type)));
 
     const onSiteOrRemoteSteps = computed(() => course.value.subProgram.steps.filter(step => step.type !== E_LEARNING));
 
@@ -709,11 +741,23 @@ export default {
       multipleSlotCreationModal,
       slotsToAdd,
       courseSlotValidations,
+      slotModalLoading,
+      editedCourseSlot,
+      editionModal,
+      isOnlySlot,
+      isPlannedSlot,
       // Computed
       course,
       courseHasElearningStep,
       onSiteOrRemoteSteps,
       canCreateSlot,
+      canEditSlots,
+      slotTraineeOptions,
+      trainerOptions,
+      addressOptions,
+      stepTypes,
+      canUpdateConcernedTrainees,
+      canUpdateSlotTrainers,
       slotsByStep,
       disableDownloadCompletionCertificates,
       followUpDisabled,
@@ -755,6 +799,12 @@ export default {
       openMultipleSlotCreationModal,
       createCourseSlots,
       resetCreationModal,
+      openEditionModal,
+      resetEditionModal,
+      updateCourseSlot,
+      deleteCourseSlot,
+      unplanSlot,
+      setCourseSlot,
     };
   },
 };

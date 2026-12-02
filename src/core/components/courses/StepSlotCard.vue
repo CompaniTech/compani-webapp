@@ -11,15 +11,16 @@
     <q-table v-if="isExpanded" flat :rows="sortedSlots" :columns="columns" row-key="_id" hide-bottom
       :pagination="{ rowsPerPage: 0 }" table-header-class="text-copper-grey-500" class="q-mt-md">
       <template #body="props">
-        <q-tr :props="props" :class="{ 'cursor-pointer': canEdit && props.row.startDate }"
-          @click="canEdit && props.row.startDate && $emit('open-slot-edition', props.row)">
+        <q-tr :props="props">
           <q-td v-for="col in props.cols" :key="col.name" :props="props"
             :class="{ 'text-weight-bold': col.name === 'date' && props.row.startDate,
               'text-italic': col.name === 'date' && !props.row.startDate }">
             <a v-if="col.name === 'address' && !props.row.startDate && canEdit" class="link cursor-pointer"
-              @click.stop="$emit('open-slot-edition', props.row)">
+              @click="$emit('open-slot-edition', props.row)">
               Programmer
             </a>
+            <q-btn v-else-if="col.name === 'actions' && props.row.startDate && canEdit" flat dense round size="sm"
+              icon="edit" color="copper-grey-500" @click="$emit('open-slot-edition', props.row)" />
             <template v-else>{{ col.value }}</template>
           </q-td>
         </q-tr>
@@ -87,6 +88,7 @@ export default {
         align: 'left',
         field: row => (row.startDate ? CompaniDuration(getISODuration(row)).format(SHORT_DURATION_H_MM) : ''),
       },
+      { name: 'actions', label: '', align: 'right', field: '' },
     ];
 
     const sortedSlots = computed(() => [...slots.value].sort((a, b) => {
