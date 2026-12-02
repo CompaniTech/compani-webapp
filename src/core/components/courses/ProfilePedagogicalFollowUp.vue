@@ -16,6 +16,12 @@
       </div>
     </q-card>
     <div class="q-mt-lg q-mb-xl">
+      <p class="text-weight-bold">Créneaux et émargements · par étape</p>
+      <step-slot-card v-for="step in onSiteOrRemoteSteps" :key="step._id" :step="step" :course="course"
+        :index="course.subProgram.steps.findIndex(s => s._id === step._id)" :slots="slotsByStep[step._id]"
+        :can-create-slot="canCreateSlot" @add-slots="openMultipleSlotCreationModal" />
+    </div>
+    <div class="q-mt-lg q-mb-xl">
       <p class="text-weight-bold">Émargements</p>
       <div v-if="isIntraOrIntraHoldingOrVendor" class="q-mb-md">
         <ni-banner v-if="followUpDisabled">
@@ -117,6 +123,10 @@
       @hide="resetCompletionCertificateAdditionModal" v-model:new-completion-certificate="newCompletionCertificate"
       @submit="addCompletionCertificate" :validations="v$.newCompletionCertificate" :trainee-options="traineeOptions"
       :month-options="monthOptions" />
+
+    <multiple-slot-creation-modal v-model="multipleSlotCreationModal" v-model:slots-to-add="slotsToAdd"
+      @hide="resetCreationModal" @submit="createCourseSlots" :validations="courseSlotValidations.slotsToAdd"
+      :loading="slotCreationLoading" />
   </div>
 </template>
 
@@ -146,6 +156,8 @@ import DateInput from '@components/form/DateInput';
 import PrimaryButton from '@components/PrimaryButton';
 import QuestionnaireQRCodeCell from '@components/courses/QuestionnaireQRCodeCell';
 import CompletionCertificateTable from '@components/table/CompletionCertificateTable';
+import StepSlotCard from '@components/courses/StepSlotCard';
+import MultipleSlotCreationModal from '@components/courses/MultipleSlotCreationModal';
 import {
   E_LEARNING,
   SHORT_DURATION_H_MM,
@@ -184,6 +196,7 @@ import { defineAbilitiesForCourse } from '@helpers/ability';
 import { useCourses } from '@composables/courses';
 import { useTraineeFollowUp } from '@composables/traineeFollowUp';
 import { useCompletionCertificates } from '@composables/completionCertificates';
+import { useCourseSlots } from '@composables/courseSlots';
 
 export default {
   name: 'ProfilePedagogicalFollowUp',
@@ -199,6 +212,8 @@ export default {
     'completion-certificate-table': CompletionCertificateTable,
     'ni-primary-button': PrimaryButton,
     'completion-certificate-addition-modal': CompletionCertificateAdditionModal,
+    'step-slot-card': StepSlotCard,
+    'multiple-slot-creation-modal': MultipleSlotCreationModal,
   },
   props: {
     profileId: { type: String, required: true },
@@ -309,6 +324,23 @@ export default {
 
     const areQuestionnaireVisible = computed(() => (!isClientInterface && !isSingleCourse.value &&
       (areQuestionnaireAnswersVisible.value || areQuestionnaireQRCodeVisible.value)));
+
+    const refreshCourse = () => $store.dispatch('course/fetchCourse', { courseId: profileId.value });
+
+    const {
+      slotCreationLoading,
+      multipleSlotCreationModal,
+      slotsToAdd,
+      canCreateSlot,
+      openMultipleSlotCreationModal,
+      createCourseSlots,
+      resetCreationModal,
+      courseSlotValidations,
+    } = useCourseSlots(course, refreshCourse);
+
+    const onSiteOrRemoteSteps = computed(() => course.value.subProgram.steps.filter(step => step.type !== E_LEARNING));
+
+    const slotsByStep = computed(() => groupBy([...course.value.slots, ...course.value.slotsToPlan], 'step'));
 
     const courseHasElearningStep = computed(() => course.value.subProgram.steps.some(step => step.type === E_LEARNING));
 
@@ -643,7 +675,7 @@ export default {
         await Courses.update(profileId.value, { estimatedStartDate: estimatedStartDate.value });
         NotifyPositive('Modification enregistrée.');
 
-        await $store.dispatch('course/fetchCourse', { courseId: profileId.value });
+        await refreshCourse();
       } catch (e) {
         console.error(e);
         estimatedStartDate.value = course.value.estimatedStartDate;
@@ -702,9 +734,16 @@ export default {
       modalLoading,
       disableButton,
       estimatedStartDate,
+      slotCreationLoading,
+      multipleSlotCreationModal,
+      slotsToAdd,
+      courseSlotValidations,
       // Computed
       course,
       courseHasElearningStep,
+      onSiteOrRemoteSteps,
+      canCreateSlot,
+      slotsByStep,
       disableDownloadCompletionCertificates,
       followUpDisabled,
       followUpMissingInfo,
@@ -742,6 +781,9 @@ export default {
       generateCompletionCertificate,
       validateCompletionCertificateDeletion,
       updateEstimatedStartDate,
+      openMultipleSlotCreationModal,
+      createCourseSlots,
+      resetCreationModal,
     };
   },
 };
