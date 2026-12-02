@@ -15,10 +15,6 @@
           {{ showStepList ? 'Masquer' : 'Afficher' }} la liste des étapes de la formation
           <q-icon size="xs" :name="showStepList ? 'expand_less' : 'expand_more'" color="copper-grey-700" />
         </q-item-section>
-        <div v-if="isRofOrVendorAdmin && isVendorInterface" class="q-px-md q-pt-sm" align="right">
-          <ni-button label="Importer des créneaux" color="primary" icon="upload" :disable="loading"
-            @click="openSlotsCsvUploadModal" />
-        </div>
         <div v-if="showStepList" class="bg-copper-grey-50 q-px-md">
           <q-item-section v-for="(step, index) in stepList" :key="step.key" class="q-pb-sm flex">
             <div :class="getStepClass(step)">
@@ -119,9 +115,6 @@
     <multiple-slot-creation-modal v-model="multipleSlotCreationModal" v-model:slots-to-add="slotsToAdd"
       @hide="resetCreationModal" @submit="createCourseSlots" :validations="courseSlotValidations.slotsToAdd"
       :loading="slotCreationLoading" />
-
-    <upload-csv-modal v-model="csvUploadModal" @hide="resetCsvUploadModal" @submit="uploadSlotsCsv"
-      v-model:csv="csv" :loading="csvLoading" :validations="courseSlotValidations.csv" :constraints="constraints" />
   </div>
 </template>
 <script>
@@ -134,7 +127,6 @@ import groupBy from 'lodash/groupBy';
 import Button from '@components/Button';
 import SlotEditionModal from '@components/courses/SlotEditionModal';
 import MultipleSlotCreationModal from '@components/courses/MultipleSlotCreationModal';
-import UploadCsvModal from '@components/courses/UploadCsvModal';
 import { useCourses } from '@composables/courses';
 import { useCourseSlots } from '@composables/courseSlots';
 import { useAttendances } from '@composables/attendances';
@@ -157,14 +149,11 @@ export default {
   name: 'SlotContainer',
   props: {
     canEdit: { type: Boolean, default: false },
-    loading: { type: Boolean, default: false },
-    isRofOrVendorAdmin: { type: Boolean, default: false },
   },
   components: {
     'slot-edition-modal': SlotEditionModal,
     'ni-button': Button,
     'multiple-slot-creation-modal': MultipleSlotCreationModal,
-    'upload-csv-modal': UploadCsvModal,
   },
   emits: ['refresh'],
   setup (props, { emit }) {
@@ -188,11 +177,7 @@ export default {
       isOnlySlot,
       isPlannedSlot,
       multipleSlotCreationModal,
-      csvUploadModal,
-      csvLoading,
-      csv,
       slotsToAdd,
-      constraints,
       traineeOptions,
       trainerOptions,
       addressOptions,
@@ -209,9 +194,6 @@ export default {
       openMultipleSlotCreationModal,
       createCourseSlots,
       resetCreationModal,
-      openSlotsCsvUploadModal,
-      resetCsvUploadModal,
-      uploadSlotsCsv,
       courseSlotValidations,
     } = useCourseSlots(course, emit);
 
@@ -359,10 +341,6 @@ export default {
       showSlotToPlanDetails,
       slotsToAdd,
       multipleSlotCreationModal,
-      csvUploadModal,
-      csvLoading,
-      csv,
-      constraints,
       // Computed
       courseSlotValidations,
       course,
@@ -401,9 +379,6 @@ export default {
       createCourseSlots,
       formatQuantity,
       getSlotTrainersName,
-      openSlotsCsvUploadModal,
-      resetCsvUploadModal,
-      uploadSlotsCsv,
     };
   },
 };
