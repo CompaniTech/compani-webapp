@@ -1,7 +1,12 @@
 <template>
   <div class="q-mt-lg q-mb-xl">
     <div class="row items-center justify-between q-mb-md">
-      <p class="text-weight-bold q-mb-none">Créneaux et émargements · par étape</p>
+      <p class="q-mb-none">
+        <span class="text-weight-bold">Créneaux et émargements · par étape</span>
+        <span v-if="isSingleCourse && absences.total" class="text-14 text-copper-grey-500 q-ml-md">
+          Absences : {{ absences.currentMonth }} ce mois · {{ absences.total }} au total
+        </span>
+      </p>
       <ni-button v-if="isRofOrVendorAdmin && isVendorInterface" label="Importer des créneaux" color="primary"
         icon="upload" @click="openSlotsCsvUploadModal" />
     </div>
@@ -17,11 +22,11 @@
     <template v-if="areAttendancesLoaded">
       <step-slot-card v-for="step in onSiteOrRemoteSteps" :key="step._id" :step="step" :course="course"
         :index="course.subProgram.steps.findIndex(s => s._id === step._id)" :slots="slotsByStep[step._id]"
-        :attendances="attendances" :can-create-slot="canCreateSlot" @add-slots="openMultipleSlotCreationModal"
-        :can-edit="canEditSlots" @open-slot-edition="openEditionModal" :trainees="traineesWithAttendance"
-        :disable-checkbox="disableCheckbox" :can-update-attendances="canUpdate"
-        @add-unsubscribed-trainee="openTraineeAttendanceAdditionModal" @update-attendance="updateAttendanceCheckbox"
-        @update-slot-attendance="updateSlotCheckbox" />
+        :attendances="attendances" :trainees="traineesWithAttendance" :slot-in-attendance-sheet="slotInAttendanceSheet"
+        :can-create-slot="canCreateSlot" :can-edit="canEditSlots" :can-update-attendances="canUpdate"
+        :disable-checkbox="disableCheckbox" @add-slots="openMultipleSlotCreationModal"
+        @open-slot-edition="openEditionModal" @update-attendance="updateAttendanceCheckbox"
+        @update-slot-attendance="updateSlotCheckbox" @add-unsubscribed-trainee="openTraineeAttendanceAdditionModal" />
     </template>
 
     <slot-edition-modal v-model="editionModal" :edited-course-slot="editedCourseSlot" :step-types="stepTypes"
@@ -47,9 +52,8 @@
 </template>
 
 <script>
-import { computed, ref, toRefs } from 'vue';
+import { computed, ref, toRefs, watch } from 'vue';
 import { useStore } from 'vuex';
-import pick from 'lodash/pick';
 import groupBy from 'lodash/groupBy';
 import Button from '@components/Button';
 import StepSlotCard from '@components/courses/StepSlotCard';
@@ -57,12 +61,11 @@ import SlotEditionModal from '@components/courses/SlotEditionModal';
 import MultipleSlotCreationModal from '@components/courses/MultipleSlotCreationModal';
 import UploadCsvModal from '@components/courses/UploadCsvModal';
 import TraineeAttendanceCreationModal from '@components/table/TraineeAttendanceCreationModal';
-import { DAY_MONTH_YEAR, E_LEARNING, INTER_B2B, SHORT_DURATION_H_MM, SINGLE } from '@data/constants';
+import { DAY_MONTH_YEAR, E_LEARNING, INTER_B2B, MISSING, SHORT_DURATION_H_MM, SINGLE } from '@data/constants';
 import CompaniDate from '@helpers/dates/companiDates';
 import CompaniDuration from '@helpers/dates/companiDurations';
 import { ascendingSort, getISOTotalDuration } from '@helpers/dates/utils';
 import { formatQuantity } from '@helpers/utils';
-import { defineAbilitiesFor } from '@helpers/ability';
 import { useCourses } from '@composables/courses';
 import { useCourseSlots } from '@composables/courseSlots';
 import { useAttendances } from '@composables/attendances';
@@ -80,10 +83,12 @@ export default {
   props: {
     course: { type: Object, required: true },
     isRofOrVendorAdmin: { type: Boolean, default: false },
+    canUpdate: { type: Boolean, default: false },
+    slotInAttendanceSheet: { type: Object, default: () => ({}) },
   },
-  emits: ['refresh'],
+  emits: ['refresh', 'update:attendances'],
   setup (props, { emit }) {
-    const { course } = toRefs(props);
+    const { course, canUpdate } = toRefs(props);
     const $store = useStore();
 
     const attendanceModalLoading = ref(false);
@@ -92,12 +97,6 @@ export default {
     const loggedUser = computed(() => $store.state.main.loggedUser);
 
     const { isClientInterface, isVendorInterface, isSingleCourse } = useCourses(course);
-
-    const canUpdate = computed(() => {
-      const ability = defineAbilitiesFor(pick(loggedUser.value, ['role', 'company', '_id', 'sector']));
-
-      return ability.can('update', 'course_pedagocical_follow_up');
-    });
 
     const canEditSlots = computed(() => !(isClientInterface && [INTER_B2B, SINGLE].includes(course.value.type)));
 
@@ -181,9 +180,25 @@ export default {
       };
     });
 
+    const absences = computed(() => {
+      const now = CompaniDate();
+      const missingSlotIds = attendances.value
+        .filter(attendance => attendance.status === MISSING)
+        .map(attendance => attendance.courseSlot);
+      const missingSlots = course.value.slots.filter(slot => missingSlotIds.includes(slot._id));
+      const currentMonthMissingSlots = missingSlots
+        .filter(slot => CompaniDate(slot.startDate).isSame(now, 'month'));
+
+      return { total: missingSlots.length, currentMonth: currentMonthMissingSlots.length };
+    });
+
+    const refreshCourseAttendances = () => refreshAttendances({ course: course.value._id });
+
+    watch(attendances, value => emit('update:attendances', value));
+
     const created = async () => {
       await Promise.all([
-        refreshAttendances({ course: course.value._id }),
+        refreshCourseAttendances(),
         ...(!isSingleCourse.value ? [getPotentialTrainees()] : []),
       ]);
       areAttendancesLoaded.value = true;
@@ -213,7 +228,6 @@ export default {
       newTraineeAttendance,
       // Computed
       isSingleCourse,
-      canUpdate,
       canEditSlots,
       traineeOptions,
       trainerOptions,
@@ -228,7 +242,9 @@ export default {
       onSiteOrRemoteSteps,
       slotsByStep,
       slotSummary,
+      absences,
       // Methods
+      refreshCourseAttendances,
       openEditionModal,
       resetEditionModal,
       updateCourseSlot,
