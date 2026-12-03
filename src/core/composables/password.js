@@ -1,13 +1,14 @@
 import { ref } from 'vue';
-import { required, minLength } from '@vuelidate/validators';
+import { required, minLength, maxLength } from '@vuelidate/validators';
 import { REQUIRED_LABEL } from '@data/constants';
 
 export const usePassword = () => {
-  const passwordValidation = ref({ required, minLength: minLength(6) });
+  const passwordValidation = ref({ required, minLength: minLength(8), maxLength: maxLength(72) });
 
   const passwordError = (validationObj) => {
     if (validationObj.required.$response === false) return REQUIRED_LABEL;
-    if (validationObj.minLength.$response === false) return 'Le mot de passe doit contenir au minimum 6 caractères.';
+    if (validationObj.minLength.$response === false) return 'Le mot de passe doit contenir au minimum 8 caractères.';
+    if (validationObj.maxLength.$response === false) return 'Le mot de passe doit contenir au maximum 72 caractères.';
     return '';
   };
 
