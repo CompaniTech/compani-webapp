@@ -121,6 +121,7 @@ export default {
     course: { type: Object, required: true },
     attendances: { type: Array, default: () => [] },
     trainees: { type: Array, default: () => [] },
+    slotInAttendanceSheet: { type: Object, default: () => ({}) },
     disableCheckbox: { type: Boolean, default: false },
     canUpdateAttendances: { type: Boolean, default: false },
     canEdit: { type: Boolean, default: false },
@@ -128,7 +129,7 @@ export default {
   },
   emits: ['add-slots', 'open-slot-edition', 'update-attendance', 'update-slot-attendance', 'add-unsubscribed-trainee'],
   setup (props, { emit }) {
-    const { step, slots, course, attendances } = toRefs(props);
+    const { step, slots, course, attendances, slotInAttendanceSheet } = toRefs(props);
 
     const { isClientInterface, isVendorInterface, isSingleCourse } = useCourses(course);
 
@@ -161,8 +162,14 @@ export default {
       return get(slot, 'address.fullAddress') || 'Adresse non renseignée';
     };
 
-    const slotInfosById = computed(() => Object.fromEntries(slots.value
-      .map(slot => [slot._id, getSlotAttendanceInfos(slot, attendances.value, course.value)])));
+    const getSlotInfos = slot => getSlotAttendanceInfos(
+      slot,
+      attendances.value,
+      slotInAttendanceSheet.value,
+      course.value
+    );
+
+    const slotInfosById = computed(() => Object.fromEntries(slots.value.map(slot => [slot._id, getSlotInfos(slot)])));
 
     const getSlotStatusLabel = (slot) => {
       const { status, attendancesCount, concernedCount, missingCount } = slotInfosById.value[slot._id];
@@ -182,13 +189,16 @@ export default {
       const signedSlots = slots.value.filter(slot => slotInfosById.value[slot._id].status === SIGNED);
       const signedDuration = getStepSignedDuration(signedSlots, course.value);
 
-      return [
-        toPlan && `${toPlan} à programmer`,
-        upcoming && `${upcoming} à venir`,
-        toRegularize && `${toRegularize} à régulariser`,
-        signed && formatQuantity('émargé', signed),
-        signedDuration !== PT0S && `${CompaniDuration(signedDuration).format(SHORT_DURATION_H_MM)} émargées`,
-      ].filter(Boolean).join(' · ');
+      const summary = [];
+      if (toPlan) summary.push(`${toPlan} à programmer`);
+      if (upcoming) summary.push(`${upcoming} à venir`);
+      if (toRegularize) summary.push(`${toRegularize} à régulariser`);
+      if (signed) summary.push(formatQuantity('émargé', signed));
+      if (signedDuration !== PT0S) {
+        summary.push(`${CompaniDuration(signedDuration).format(SHORT_DURATION_H_MM)} émargées`);
+      }
+
+      return summary.join(' · ');
     });
 
     const columns = [

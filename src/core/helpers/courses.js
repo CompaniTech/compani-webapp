@@ -11,10 +11,14 @@ import {
   TRAINER_ROLE_OPTIONS,
   PRESENT,
   MISSING,
+  SINGLE,
+  IN_PROGRESS,
   TO_PLAN,
   UPCOMING,
   NOT_SIGNED,
   PARTIALLY_SIGNED,
+  SIGNED_WITHOUT_SHEET,
+  AWAITING_SIGNATURE,
   SIGNED,
   SLOT_STATUSES_TO_REGULARIZE,
 } from '@data/constants';
@@ -98,23 +102,28 @@ export const isCoursePriceExceeded = (prices, validatedBillsAmount, billsToValid
   return isGreaterThan(add(validatedBillsAmount, billsToValidateAmount), coursePrice);
 };
 
-const getSlotAttendanceStatus = (slot, attendancesCount, concernedCount) => {
+const getSlotAttendanceStatus = (slot, attendancesCount, concernedCount, sheetStatus, course) => {
   if (!slot.startDate) return TO_PLAN;
   if (CompaniDate(slot.startDate).isAfter(CompaniDate().endOf('day'))) return UPCOMING;
   if (!attendancesCount) return NOT_SIGNED;
   if (attendancesCount < concernedCount) return PARTIALLY_SIGNED;
+  if (course.type === SINGLE) {
+    if (sheetStatus === MISSING) return SIGNED_WITHOUT_SHEET;
+    if (sheetStatus === IN_PROGRESS) return AWAITING_SIGNATURE;
+  }
 
   return SIGNED;
 };
 
-export const getSlotAttendanceInfos = (slot, attendances, course) => {
+export const getSlotAttendanceInfos = (slot, attendances, slotInAttendanceSheet, course) => {
   const concernedTraineeIds = slot.trainees || course.trainees.map(t => t._id);
   const filledAttendances = attendances.filter(a => a.courseSlot === slot._id &&
     [PRESENT, MISSING].includes(a.status) && concernedTraineeIds.includes(a.trainee));
   const attendancesCount = filledAttendances.length;
   const concernedCount = concernedTraineeIds.length;
   const missingCount = filledAttendances.filter(a => a.status === MISSING).length;
-  const status = getSlotAttendanceStatus(slot, attendancesCount, concernedCount);
+  const sheetStatus = slotInAttendanceSheet[slot._id];
+  const status = getSlotAttendanceStatus(slot, attendancesCount, concernedCount, sheetStatus, course);
 
   return { status, attendancesCount, concernedCount, missingCount };
 };

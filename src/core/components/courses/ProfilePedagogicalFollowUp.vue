@@ -15,9 +15,11 @@
         </div>
       </div>
     </q-card>
-    <slot-attendance-table :course="course" :is-rof-or-vendor-admin="isRofOrVendorAdmin" @refresh="refreshCourse" />
+    <slot-attendance-table ref="slotAttendanceTable" :course="course" :is-rof-or-vendor-admin="isRofOrVendorAdmin"
+      :can-update="canUpdateAttendances" :slot-in-attendance-sheet="slotInAttendanceSheet" @refresh="refreshCourse"
+      @update:attendances="setAttendances" />
     <div class="q-mt-lg q-mb-xl">
-      <p class="text-weight-bold">Émargements</p>
+      <p class="text-weight-bold">Feuilles d'émargements</p>
       <div v-if="isIntraOrIntraHoldingOrVendor" class="q-mb-md">
         <ni-banner v-if="followUpDisabled">
           <template #message>
@@ -28,7 +30,9 @@
         <ni-bi-color-button icon="file_download" label="Feuilles d'émargement vierges" size="16px"
           :disable="disableAttendanceSheetDownload || isArchived" @click="validateAttendanceSheetDownload" />
       </div>
-      <attendance-table :course="course" />
+      <attendance-indicators v-if="displayIndicators" :course="course" :attendances="attendances" />
+      <attendance-sheet-table :course="course" :can-update="canUpdateAttendances"
+        @refresh-attendances="refreshAttendances" @update-slot-in-attendance-sheet="setSlotInAttendanceSheet" />
     </div>
     <div v-if="areQuestionnaireVisible" class="q-mb-xl">
       <p class="text-weight-bold">Questionnaires</p>
@@ -126,7 +130,7 @@ import { subject } from '@casl/ability';
 import get from 'lodash/get';
 import pick from 'lodash/pick';
 import groupBy from 'lodash/groupBy';
-import { computed, ref, toRefs } from 'vue';
+import { computed, ref, toRefs, useTemplateRef } from 'vue';
 import { useStore } from 'vuex';
 import { useRouter } from 'vue-router';
 import useVuelidate from '@vuelidate/core';
@@ -137,7 +141,7 @@ import Courses from '@api/Courses';
 import Attendances from '@api/Attendances';
 import Questionnaires from '@api/Questionnaires';
 import { NotifyNegative, NotifyPositive, NotifyWarning } from '@components/popup/notify';
-import AttendanceTable from '@components/table/AttendanceTable';
+import AttendanceSheetTable from '@components/table/AttendanceSheetTable';
 import ExpandingTable from '@components/table/ExpandingTable';
 import ElearningFollowUpTable from '@components/courses/ElearningFollowUpTable';
 import QuestionnaireAnswersCell from '@components/courses/QuestionnaireAnswersCell';
@@ -148,6 +152,7 @@ import PrimaryButton from '@components/PrimaryButton';
 import QuestionnaireQRCodeCell from '@components/courses/QuestionnaireQRCodeCell';
 import CompletionCertificateTable from '@components/table/CompletionCertificateTable';
 import SlotAttendanceTable from '@components/courses/SlotAttendanceTable';
+import AttendanceIndicators from '@components/courses/AttendanceIndicators';
 import {
   E_LEARNING,
   SHORT_DURATION_H_MM,
@@ -182,7 +187,7 @@ import {
 } from '@helpers/utils';
 import { composeCourseName, formatSlotSchedule, isInterrupted } from '@helpers/courses';
 import { downloadZip } from '@helpers/file';
-import { defineAbilitiesForCourse } from '@helpers/ability';
+import { defineAbilitiesFor, defineAbilitiesForCourse } from '@helpers/ability';
 import { useCourses } from '@composables/courses';
 import { useTraineeFollowUp } from '@composables/traineeFollowUp';
 import { useCompletionCertificates } from '@composables/completionCertificates';
@@ -191,7 +196,8 @@ export default {
   name: 'ProfilePedagogicalFollowUp',
   components: {
     'elearning-follow-up-table': ElearningFollowUpTable,
-    'attendance-table': AttendanceTable,
+    'attendance-sheet-table': AttendanceSheetTable,
+    'attendance-indicators': AttendanceIndicators,
     'ni-expanding-table': ExpandingTable,
     'questionnaire-answers-cell': QuestionnaireAnswersCell,
     'ni-bi-color-button': BiColorButton,
@@ -249,6 +255,9 @@ export default {
 
     const course = computed(() => $store.state.course.course);
     const estimatedStartDate = ref(course.value.estimatedStartDate);
+    const attendances = ref([]);
+    const slotInAttendanceSheet = ref({});
+    const slotAttendanceTable = useTemplateRef('slotAttendanceTable');
 
     const loggedUser = computed(() => $store.state.main.loggedUser);
 
@@ -270,6 +279,23 @@ export default {
 
     const isRofOrVendorAdmin = computed(() => [VENDOR_ADMIN, TRAINING_ORGANISATION_MANAGER].includes(vendorRole.value));
 
+    const canUpdateAttendances = computed(() => {
+      const ability = defineAbilitiesFor(pick(loggedUser.value, ['role', 'company', '_id', 'sector']));
+
+      return ability.can('update', 'course_pedagocical_follow_up');
+    });
+
+    const isLastSlotStarted = computed(() => {
+      if (course.value.slotsToPlan.length || !course.value.slots.length) return false;
+
+      const sortedSlots = [...course.value.slots].sort(descendingSortBy('startDate'));
+
+      return CompaniDate().isSameOrAfter(sortedSlots[0].startDate);
+    });
+
+    const displayIndicators = computed(() => !isClientInterface && isRofOrVendorAdmin.value &&
+      isLastSlotStarted.value && !!course.value.trainees.length);
+
     const courseStatus = computed(() => {
       if (isArchived.value) return { label: 'Archivée', class: '' };
       if (isInterrupted(course.value.interruptionDates)) return { label: 'En pause', class: 'orange-chip' };
@@ -285,6 +311,12 @@ export default {
       (areQuestionnaireAnswersVisible.value || areQuestionnaireQRCodeVisible.value)));
 
     const refreshCourse = () => $store.dispatch('course/fetchCourse', { courseId: profileId.value });
+
+    const setAttendances = (value) => { attendances.value = value; };
+
+    const setSlotInAttendanceSheet = (value) => { slotInAttendanceSheet.value = value; };
+
+    const refreshAttendances = () => slotAttendanceTable.value.refreshCourseAttendances();
 
     const courseHasElearningStep = computed(() => course.value.subProgram.steps.some(step => step.type === E_LEARNING));
 
@@ -678,7 +710,12 @@ export default {
       modalLoading,
       disableButton,
       estimatedStartDate,
+      attendances,
+      slotInAttendanceSheet,
+      slotAttendanceTable,
       // Computed
+      canUpdateAttendances,
+      displayIndicators,
       course,
       courseHasElearningStep,
       disableDownloadCompletionCertificates,
@@ -719,6 +756,9 @@ export default {
       validateCompletionCertificateDeletion,
       updateEstimatedStartDate,
       refreshCourse,
+      setAttendances,
+      setSlotInAttendanceSheet,
+      refreshAttendances,
     };
   },
 };
