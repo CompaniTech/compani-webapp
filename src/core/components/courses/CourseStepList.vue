@@ -20,15 +20,19 @@
       </q-item-section>
     </q-item>
     <template v-if="areAttendancesLoaded">
-      <step-slot-card v-for="step in displayedSteps" :key="step._id" :step="step" :course="course"
-        :index="course.subProgram.steps.findIndex(s => s._id === step._id)" :slots="slotsByStep[step._id]"
-        :attendances="attendances" :trainees="traineesWithAttendance" :slot-in-attendance-sheet="slotInAttendanceSheet"
-        :can-create-slot="canCreateSlot" :can-edit="canEditSlots" :can-update-attendances="canUpdate"
-        :logged-trainer-id="loggedTrainerId" :disable-checkbox="disableCheckbox"
-        @add-slots="openMultipleSlotCreationModal" @open-slot-edition="openEditionModal"
-        @update-attendance="updateAttendanceCheckbox" @update-slot-attendance="updateSlotCheckbox"
-        @add-unsubscribed-trainee="openTraineeAttendanceAdditionModal" />
+      <template v-for="step in displayedSteps" :key="step._id">
+        <step-card v-if="step.type === E_LEARNING" :title="step.name" :step-type="step.type"
+          :index="getStepIndex(step)" />
+        <live-step-card v-else :step="step" :course="course" :index="getStepIndex(step)"
+          :slots="slotsByStep[step._id]" :attendances="attendances" :trainees="traineesWithAttendance"
+          :slot-in-attendance-sheet="slotInAttendanceSheet" :can-create-slot="canCreateSlot" :can-edit="canEditSlots"
+          :can-update-attendances="canUpdate" :logged-trainer-id="loggedTrainerId" :disable-checkbox="disableCheckbox"
+          @add-slots="openMultipleSlotCreationModal" @open-slot-edition="openEditionModal"
+          @update-attendance="updateAttendanceCheckbox" @update-slot-attendance="updateSlotCheckbox"
+          @add-unsubscribed-trainee="openTraineeAttendanceAdditionModal" />
+      </template>
     </template>
+    <elearning-step-card v-if="isSingleCourse && hasElearningStep" :learner="learners[0]" />
 
     <slot-edition-modal v-model="editionModal" :edited-course-slot="editedCourseSlot" :step-types="stepTypes"
       :validations="courseSlotValidations.editedCourseSlot" @hide="resetEditionModal" :loading="slotModalLoading"
@@ -58,7 +62,9 @@ import { useStore } from 'vuex';
 import get from 'lodash/get';
 import groupBy from 'lodash/groupBy';
 import Button from '@components/Button';
-import StepSlotCard from '@components/courses/StepSlotCard';
+import StepCard from '@components/courses/StepCard';
+import LiveStepCard from '@components/courses/LiveStepCard';
+import ElearningStepCard from '@components/courses/ElearningStepCard';
 import SlotEditionModal from '@components/courses/SlotEditionModal';
 import MultipleSlotCreationModal from '@components/courses/MultipleSlotCreationModal';
 import UploadCsvModal from '@components/courses/UploadCsvModal';
@@ -81,10 +87,12 @@ import { useCourseSlots } from '@composables/courseSlots';
 import { useAttendances } from '@composables/attendances';
 
 export default {
-  name: 'SlotAttendanceTable',
+  name: 'CourseStepList',
   components: {
     'ni-button': Button,
-    'step-slot-card': StepSlotCard,
+    'step-card': StepCard,
+    'live-step-card': LiveStepCard,
+    'elearning-step-card': ElearningStepCard,
     'slot-edition-modal': SlotEditionModal,
     'multiple-slot-creation-modal': MultipleSlotCreationModal,
     'upload-csv-modal': UploadCsvModal,
@@ -95,6 +103,7 @@ export default {
     isRofOrVendorAdmin: { type: Boolean, default: false },
     canUpdate: { type: Boolean, default: false },
     slotInAttendanceSheet: { type: Object, default: () => ({}) },
+    learners: { type: Array, default: () => [] },
   },
   emits: ['refresh', 'update:attendances'],
   setup (props, { emit }) {
@@ -171,6 +180,10 @@ export default {
       ? course.value.subProgram.steps.filter(step => step.type !== E_LEARNING)
       : course.value.subProgram.steps));
 
+    const hasElearningStep = computed(() => course.value.subProgram.steps.some(step => step.type === E_LEARNING));
+
+    const getStepIndex = step => course.value.subProgram.steps.findIndex(s => s._id === step._id);
+
     const slotsByStep = computed(() => groupBy([...course.value.slots, ...course.value.slotsToPlan], 'step'));
 
     const slotSummary = computed(() => {
@@ -225,6 +238,7 @@ export default {
 
     return {
       // Data
+      E_LEARNING,
       isVendorInterface,
       attendanceModalLoading,
       areAttendancesLoaded,
@@ -258,10 +272,12 @@ export default {
       traineeFilterOptions,
       disableCheckbox,
       displayedSteps,
+      hasElearningStep,
       slotsByStep,
       slotSummary,
       absences,
       // Methods
+      getStepIndex,
       refreshCourseAttendances,
       openEditionModal,
       resetEditionModal,

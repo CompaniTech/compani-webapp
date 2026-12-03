@@ -15,9 +15,9 @@
         </div>
       </div>
     </q-card>
-    <slot-attendance-table ref="slotAttendanceTable" :course="course" :is-rof-or-vendor-admin="isRofOrVendorAdmin"
+    <course-step-list ref="courseStepList" :course="course" :is-rof-or-vendor-admin="isRofOrVendorAdmin"
       :can-update="canUpdateAttendances" :slot-in-attendance-sheet="slotInAttendanceSheet" @refresh="refreshCourse"
-      @update:attendances="setAttendances" />
+      :learners="learners" @update:attendances="setAttendances" />
     <div class="q-mt-lg q-mb-xl">
       <p class="text-weight-bold">Feuilles d'émargements</p>
       <div v-if="isIntraOrIntraHoldingOrVendor" class="q-mb-md">
@@ -66,8 +66,8 @@
         </router-link>
       </div>
     </div>
-    <elearning-follow-up-table v-if="courseHasElearningStep" :learners="learners" :loading="learnersLoading"
-      class="q-mb-xl" is-blended />
+    <elearning-follow-up-table v-if="courseHasElearningStep && !isSingleCourse" :learners="learners"
+      :loading="learnersLoading" class="q-mb-xl" is-blended />
     <div class="q-mb-sm">
       <p class="text-weight-bold" v-if="!isMonthlyCertificateMode || canReadCompletionCertificate">
         Attestations / Certificats de réalisation
@@ -151,7 +151,7 @@ import DateInput from '@components/form/DateInput';
 import PrimaryButton from '@components/PrimaryButton';
 import QuestionnaireQRCodeCell from '@components/courses/QuestionnaireQRCodeCell';
 import CompletionCertificateTable from '@components/table/CompletionCertificateTable';
-import SlotAttendanceTable from '@components/courses/SlotAttendanceTable';
+import CourseStepList from '@components/courses/CourseStepList';
 import AttendanceIndicators from '@components/courses/AttendanceIndicators';
 import {
   E_LEARNING,
@@ -207,7 +207,7 @@ export default {
     'completion-certificate-table': CompletionCertificateTable,
     'ni-primary-button': PrimaryButton,
     'completion-certificate-addition-modal': CompletionCertificateAdditionModal,
-    'slot-attendance-table': SlotAttendanceTable,
+    'course-step-list': CourseStepList,
   },
   props: {
     profileId: { type: String, required: true },
@@ -257,7 +257,7 @@ export default {
     const estimatedStartDate = ref(course.value.estimatedStartDate);
     const attendances = ref([]);
     const slotInAttendanceSheet = ref({});
-    const slotAttendanceTable = useTemplateRef('slotAttendanceTable');
+    const courseStepList = useTemplateRef('courseStepList');
 
     const loggedUser = computed(() => $store.state.main.loggedUser);
 
@@ -316,7 +316,7 @@ export default {
 
     const setSlotInAttendanceSheet = (value) => { slotInAttendanceSheet.value = value; };
 
-    const refreshAttendances = () => slotAttendanceTable.value.refreshCourseAttendances();
+    const refreshAttendances = () => courseStepList.value.refreshCourseAttendances();
 
     const courseHasElearningStep = computed(() => course.value.subProgram.steps.some(step => step.type === E_LEARNING));
 
@@ -712,7 +712,7 @@ export default {
       estimatedStartDate,
       attendances,
       slotInAttendanceSheet,
-      slotAttendanceTable,
+      courseStepList,
       // Computed
       canUpdateAttendances,
       displayIndicators,

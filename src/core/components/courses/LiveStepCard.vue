@@ -1,20 +1,10 @@
 <template>
-  <q-card class="step-card q-pa-lg q-mb-md">
-    <div class="row items-center no-wrap">
-      <q-btn outline dense square class="chevron-btn" :class="{ invisible: isElearningStep }"
-        :icon="isExpanded ? 'arrow_drop_down' : 'arrow_right'" @click="isExpanded = !isExpanded" />
-      <div class="step-index q-ml-md">{{ index + 1 }}</div>
-      <div class="col q-mx-md">
-        <div class="text-weight-bold">{{ step.name }}</div>
-        <div class="row items-center">
-          <q-chip dense class="step-type-chip q-ml-none">{{ getStepTypeLabel(step.type) }}</q-chip>
-          <span v-if="stepSummary" class="text-copper-grey-500 q-ml-sm">{{ stepSummary }}</span>
-        </div>
-      </div>
-      <q-btn v-if="canCreateSlot && !isElearningStep" outline no-caps color="copper-grey-800" icon="add"
+  <step-card :title="step.name" :step-type="step.type" :index="index" :subtitle="stepSummary">
+    <template #header-right>
+      <q-btn v-if="canCreateSlot" outline no-caps color="copper-grey-800" icon="add"
         label="Ajouter des créneaux" class="col-auto" @click="addSlots" />
-    </div>
-    <template v-if="isExpanded && !isElearningStep">
+    </template>
+    <template #content>
       <div v-if="!slots.length && isClientInterface" class="text-italic text-copper-grey-500 q-mt-md">
         Aucun apprenant de la structure n'est concerné par cette étape de formation.
       </div>
@@ -78,7 +68,7 @@
         {{ showAllSlots ? 'Masquer les créneaux passés et régularisés' : 'Afficher tous les créneaux' }}
       </a>
     </template>
-  </q-card>
+  </step-card>
 </template>
 
 <script>
@@ -86,7 +76,6 @@ import { computed, ref, toRefs } from 'vue';
 import get from 'lodash/get';
 import {
   DD_MM_YYYY,
-  E_LEARNING,
   ON_SITE,
   SHORT_DURATION_H_MM,
   PT0S,
@@ -105,17 +94,18 @@ import {
   getSlotAttendanceInfos,
   getStepSlotsSummary,
   getStepSignedDuration,
-  getStepTypeLabel,
 } from '@helpers/courses';
 import { useCourses } from '@composables/courses';
 import ExpandingTable from '@components/table/ExpandingTable';
 import SlotAttendanceDetail from '@components/courses/SlotAttendanceDetail';
+import StepCard from '@components/courses/StepCard';
 
 export default {
-  name: 'StepSlotCard',
+  name: 'LiveStepCard',
   components: {
     'ni-expanding-table': ExpandingTable,
     'slot-attendance-detail': SlotAttendanceDetail,
+    'step-card': StepCard,
   },
   props: {
     step: { type: Object, required: true },
@@ -137,9 +127,6 @@ export default {
 
     const { isClientInterface, isVendorInterface, isSingleCourse } = useCourses(course);
 
-    const isElearningStep = computed(() => step.value.type === E_LEARNING);
-
-    const isExpanded = ref(true);
     const showAllSlots = ref(false);
 
     const getSlotTrainersName = (slot) => {
@@ -307,7 +294,6 @@ export default {
 
     return {
       // Data
-      isExpanded,
       isClientInterface,
       isVendorInterface,
       isSingleCourse,
@@ -316,7 +302,6 @@ export default {
       columns,
       ON_SITE,
       // Computed
-      isElearningStep,
       stepSummary,
       defaultVisibleSlots,
       displayedSlots,
@@ -327,7 +312,6 @@ export default {
       isOtherTrainerSlot,
       canEditSlot,
       getSlotStatusClass,
-      getStepTypeLabel,
       addSlots,
       openSlotEdition,
       updateAttendance,
@@ -339,36 +323,15 @@ export default {
 </script>
 
 <style lang="sass" scoped>
-.step-type-chip
-  background-color: $copper-grey-100
-  color: $copper-grey-800
-
 .attendance-detail-cell
   padding-bottom: 16px
 
 .ellipsis-cell
   max-width: 200px
 
-.step-card
-  border-radius: 12px
-
 .chevron-btn
   border-radius: 4px
   color: $copper-grey-300
-
-.step-index
-  display: flex
-  align-items: center
-  justify-content: center
-  flex-shrink: 0
-  width: 24px
-  height: 24px
-  border-radius: 50%
-  font-size: 13px
-  line-height: 1
-  background-color: $copper-grey-800
-  color: white
-  font-weight: bold
 
 .link
   color: $copper-grey-800
