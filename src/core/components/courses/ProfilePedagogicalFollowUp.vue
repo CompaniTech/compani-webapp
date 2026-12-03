@@ -32,8 +32,8 @@
       </q-item>
       <step-slot-card v-for="step in onSiteOrRemoteSteps" :key="step._id" :step="step" :course="course"
         :index="course.subProgram.steps.findIndex(s => s._id === step._id)" :slots="slotsByStep[step._id]"
-        :can-create-slot="canCreateSlot" @add-slots="openMultipleSlotCreationModal" :can-edit="canEditSlots"
-        @open-slot-edition="openEditionModal" />
+        :attendances="attendances" :can-create-slot="canCreateSlot" @add-slots="openMultipleSlotCreationModal"
+        :can-edit="canEditSlots" @open-slot-edition="openEditionModal" />
     </div>
     <div class="q-mt-lg q-mb-xl">
       <p class="text-weight-bold">Émargements</p>
@@ -223,11 +223,12 @@ import {
 } from '@helpers/utils';
 import { composeCourseName, formatSlotSchedule, isInterrupted } from '@helpers/courses';
 import { downloadZip } from '@helpers/file';
-import { defineAbilitiesForCourse } from '@helpers/ability';
+import { defineAbilitiesFor, defineAbilitiesForCourse } from '@helpers/ability';
 import { useCourses } from '@composables/courses';
 import { useTraineeFollowUp } from '@composables/traineeFollowUp';
 import { useCompletionCertificates } from '@composables/completionCertificates';
 import { useCourseSlots } from '@composables/courseSlots';
+import { useAttendances } from '@composables/attendances';
 
 export default {
   name: 'ProfilePedagogicalFollowUp',
@@ -395,6 +396,14 @@ export default {
       uploadSlotsCsv,
       courseSlotValidations,
     } = useCourseSlots(course, refreshCourse);
+
+    const canUpdate = computed(() => {
+      const ability = defineAbilitiesFor(pick(loggedUser.value, ['role', 'company', '_id', 'sector']));
+
+      return ability.can('update', 'course_pedagocical_follow_up');
+    });
+
+    const { attendances, refreshAttendances } = useAttendances(course, isClientInterface, canUpdate, loggedUser);
 
     const canEditSlots = computed(() => !(isClientInterface && [INTER_B2B, SINGLE].includes(course.value.type)));
 
@@ -768,7 +777,7 @@ export default {
     };
 
     const created = async () => {
-      const promises = [getFollowUp()];
+      const promises = [getFollowUp(), refreshAttendances({ course: course.value._id })];
       if (!isSingleCourse.value) {
         promises.push(getUnsubscribedAttendances());
         if (!isClientInterface) promises.push(refreshQuestionnaires(), getQuestionnaireQRCode());
@@ -845,6 +854,7 @@ export default {
       canUpdateSlotTrainers,
       slotsByStep,
       slotSummary,
+      attendances,
       disableDownloadCompletionCertificates,
       followUpDisabled,
       followUpMissingInfo,
