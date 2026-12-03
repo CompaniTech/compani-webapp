@@ -4,9 +4,12 @@
       <q-btn outline dense square class="chevron-btn"
         :icon="isExpanded ? 'arrow_drop_down' : 'arrow_right'" @click="isExpanded = !isExpanded" />
       <div class="step-index q-ml-md">{{ index + 1 }}</div>
-      <div class="col row items-center q-mx-md">
-        <span class="text-weight-bold q-mr-md">{{ step.name }}</span>
-        <q-chip dense class="step-type-chip">{{ getStepTypeLabel(step.type) }}</q-chip>
+      <div class="col q-mx-md">
+        <div class="text-weight-bold">{{ step.name }}</div>
+        <div class="row items-center">
+          <q-chip dense class="step-type-chip q-ml-none">{{ getStepTypeLabel(step.type) }}</q-chip>
+          <span v-if="stepSummary" class="text-copper-grey-500 q-ml-sm">{{ stepSummary }}</span>
+        </div>
       </div>
       <q-btn v-if="canCreateSlot" outline no-caps color="copper-grey-800" icon="add" label="Ajouter des créneaux"
         class="col-auto" @click="addSlots" />
@@ -45,6 +48,9 @@
             </a>
             <q-btn v-else-if="col.name === 'actions' && props.row.startDate && canEdit" flat dense round size="sm"
               icon="edit" color="copper-grey-500" @click.stop="openSlotEdition(props.row)" />
+            <q-chip v-else-if="col.name === 'status'" dense :class="getSlotStatusClass(props.row)">
+              {{ col.value }}
+            </q-chip>
             <div v-else-if="col.name === 'trainers' || (col.name === 'trainees' && props.row.trainees)"
               class="ellipsis ellipsis-cell">
               {{ col.value }}
@@ -77,12 +83,27 @@
 <script>
 import { computed, ref, toRefs } from 'vue';
 import get from 'lodash/get';
-import { DD_MM_YYYY, ON_SITE, SHORT_DURATION_H_MM } from '@data/constants';
+import {
+  DD_MM_YYYY,
+  ON_SITE,
+  SHORT_DURATION_H_MM,
+  PT0S,
+  UPCOMING,
+  NOT_SIGNED,
+  PARTIALLY_SIGNED,
+  SIGNED,
+  SLOT_ATTENDANCE_STATUS,
+} from '@data/constants';
 import CompaniDate from '@helpers/dates/companiDates';
 import CompaniDuration from '@helpers/dates/companiDurations';
 import { formatIntervalHourly, getISODuration } from '@helpers/dates/utils';
-import { formatIdentity } from '@helpers/utils';
-import { getSlotAttendanceInfos, getStepTypeLabel } from '@helpers/courses';
+import { formatIdentity, formatQuantity } from '@helpers/utils';
+import {
+  getSlotAttendanceInfos,
+  getStepSlotsSummary,
+  getStepSignedDuration,
+  getStepTypeLabel,
+} from '@helpers/courses';
 import { useCourses } from '@composables/courses';
 import ExpandingTable from '@components/table/ExpandingTable';
 import SlotAttendanceDetail from '@components/courses/SlotAttendanceDetail';
@@ -113,7 +134,6 @@ export default {
 
     const isExpanded = ref(true);
     const showAllSlots = ref(false);
-    const expandedSlotIds = ref([]);
 
     const getSlotTrainersName = (slot) => {
       if (get(slot, 'trainers.length')) return slot.trainers.map(t => formatIdentity(t.identity, 'Fl')).join(', ');
@@ -141,6 +161,36 @@ export default {
       return get(slot, 'address.fullAddress') || 'Adresse non renseignée';
     };
 
+    const slotInfosById = computed(() => Object.fromEntries(slots.value
+      .map(slot => [slot._id, getSlotAttendanceInfos(slot, attendances.value, course.value)])));
+
+    const getSlotStatusLabel = (slot) => {
+      const { status, attendancesCount, concernedCount, missingCount } = slotInfosById.value[slot._id];
+      const { label } = SLOT_ATTENDANCE_STATUS[status];
+
+      if (status === PARTIALLY_SIGNED) return `${label} · ${attendancesCount}/${concernedCount}`;
+      if (status === SIGNED && missingCount) return `${label} · ${formatQuantity('absent·e', missingCount)}`;
+
+      return label;
+    };
+
+    const getSlotStatusClass = slot => SLOT_ATTENDANCE_STATUS[slotInfosById.value[slot._id].status].class;
+
+    const stepSummary = computed(() => {
+      const statuses = Object.values(slotInfosById.value).map(infos => infos.status);
+      const { toPlan, upcoming, toRegularize, signed } = getStepSlotsSummary(statuses);
+      const signedSlots = slots.value.filter(slot => slotInfosById.value[slot._id].status === SIGNED);
+      const signedDuration = getStepSignedDuration(signedSlots, course.value);
+
+      return [
+        toPlan && `${toPlan} à programmer`,
+        upcoming && `${upcoming} à venir`,
+        toRegularize && `${toRegularize} à régulariser`,
+        signed && formatQuantity('émargé', signed),
+        signedDuration !== PT0S && `${CompaniDuration(signedDuration).format(SHORT_DURATION_H_MM)} émargées`,
+      ].filter(Boolean).join(' · ');
+    });
+
     const columns = [
       { name: 'expand', label: '', align: 'left', field: '' },
       {
@@ -166,6 +216,14 @@ export default {
         align: 'left',
         field: row => (row.startDate ? CompaniDuration(getISODuration(row)).format(SHORT_DURATION_H_MM) : ''),
       },
+      {
+        name: 'status',
+        label: 'Statut',
+        align: 'left',
+        field: getSlotStatusLabel,
+        style: 'width: 220px; min-width: 220px',
+        headerStyle: 'width: 220px; min-width: 220px',
+      },
       { name: 'actions', label: '', align: 'right', field: '' },
     ];
 
@@ -174,6 +232,16 @@ export default {
 
       return CompaniDate(b.startDate).isAfter(a.startDate) ? 1 : -1;
     }));
+
+    const getInitialExpandedSlotIds = () => {
+      const nextUpcomingSlot = sortedSlots.value.findLast(slot => slotInfosById.value[slot._id].status === UPCOMING);
+      const slotsToSign = sortedSlots.value
+        .filter(slot => [NOT_SIGNED, PARTIALLY_SIGNED].includes(slotInfosById.value[slot._id].status));
+
+      return [...(nextUpcomingSlot ? [nextUpcomingSlot._id] : []), ...slotsToSign.map(slot => slot._id)];
+    };
+
+    const expandedSlotIds = ref(getInitialExpandedSlotIds());
 
     const addSlots = () => emit('add-slots', step.value._id);
 
@@ -187,16 +255,13 @@ export default {
 
     const addUnsubscribedTrainee = slotId => emit('add-unsubscribed-trainee', slotId);
 
-    const isUpcoming = slot => CompaniDate(slot.startDate).isAfter(CompaniDate().endOf('day'));
+    const isUpcoming = slot => slotInfosById.value[slot._id].status === UPCOMING;
 
     const isDefaultVisible = (slot, index) => {
       if (!slot.startDate) return index === 0;
       if (!isSingleCourse.value) return true;
-      if (isUpcoming(slot)) return true;
 
-      const { attendancesCount, concernedCount } = getSlotAttendanceInfos(slot, attendances.value, course.value);
-
-      return attendancesCount < concernedCount;
+      return slotInfosById.value[slot._id].status !== SIGNED;
     };
 
     const defaultVisibleSlots = computed(() => sortedSlots.value
@@ -223,12 +288,14 @@ export default {
       columns,
       ON_SITE,
       // Computed
+      stepSummary,
       defaultVisibleSlots,
       displayedSlots,
       hiddenSlotsCount,
       // Methods
       updateExpandedSlotIds,
       isUpcoming,
+      getSlotStatusClass,
       getStepTypeLabel,
       addSlots,
       openSlotEdition,
