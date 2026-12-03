@@ -72,8 +72,4 @@ export default {
 .module-row
   padding: 12px 0 12px 48px
   border-bottom: 1px solid $copper-grey-100
-
-.link
-  color: $copper-grey-800
-  text-decoration: underline
 </style>

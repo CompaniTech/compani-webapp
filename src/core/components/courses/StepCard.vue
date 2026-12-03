@@ -47,10 +47,6 @@ export default {
 .step-card
   border-radius: 12px
 
-.chevron-btn
-  border-radius: 4px
-  color: $copper-grey-300
-
 .step-index
   display: flex
   align-items: center
