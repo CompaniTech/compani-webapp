@@ -20,7 +20,7 @@
       </q-item-section>
     </q-item>
     <template v-if="areAttendancesLoaded">
-      <step-slot-card v-for="step in onSiteOrRemoteSteps" :key="step._id" :step="step" :course="course"
+      <step-slot-card v-for="step in displayedSteps" :key="step._id" :step="step" :course="course"
         :index="course.subProgram.steps.findIndex(s => s._id === step._id)" :slots="slotsByStep[step._id]"
         :attendances="attendances" :trainees="traineesWithAttendance" :slot-in-attendance-sheet="slotInAttendanceSheet"
         :can-create-slot="canCreateSlot" :can-edit="canEditSlots" :can-update-attendances="canUpdate"
@@ -167,7 +167,9 @@ export default {
       attendanceValidations,
     } = useAttendances(course, isClientInterface, canUpdate, loggedUser, attendanceModalLoading);
 
-    const onSiteOrRemoteSteps = computed(() => course.value.subProgram.steps.filter(step => step.type !== E_LEARNING));
+    const displayedSteps = computed(() => (isSingleCourse.value
+      ? course.value.subProgram.steps.filter(step => step.type !== E_LEARNING)
+      : course.value.subProgram.steps));
 
     const slotsByStep = computed(() => groupBy([...course.value.slots, ...course.value.slotsToPlan], 'step'));
 
@@ -255,7 +257,7 @@ export default {
       traineesWithAttendance,
       traineeFilterOptions,
       disableCheckbox,
-      onSiteOrRemoteSteps,
+      displayedSteps,
       slotsByStep,
       slotSummary,
       absences,
