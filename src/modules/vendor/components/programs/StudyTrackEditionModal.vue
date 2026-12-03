@@ -3,11 +3,11 @@
     <template #title>
       {{ isEdition ? 'Modifier le' : 'Créer un' }} <span class="text-weight-bold">parcours type</span>
     </template>
-    <ni-input in-modal :model-value="studyTrack.name" caption="Nom du parcours type" required-field
-      :error="validations.name.$error" :error-message="REQUIRED_LABEL" @blur="validations.name.$touch"
+    <ni-input v-if="isNameDisplayed" in-modal :model-value="studyTrack.name" caption="Nom du parcours type"
+      required-field :error="validations.name.$error" :error-message="REQUIRED_LABEL" @blur="validations.name.$touch"
       @update:model-value="updateName($event.trim())" />
     <study-track-table :study-track="studyTrack" :validations="validations" :show-errors="showErrors"
-      :reference="reference" @update:study-track="updateStudyTrack" />
+      :reference="reference" :effective-month="effectiveMonth" @update:study-track="updateStudyTrack" />
     <template #footer>
       <q-btn no-caps class="full-width modal-btn" color="primary" :icon-right="isEdition ? 'edit' : 'add'"
         :loading="loading" :label="isEdition ? 'Modifier le parcours type' : 'Créer le parcours type'"
@@ -32,6 +32,7 @@ export default {
     loading: { type: Boolean, default: false },
     type: { type: String, default: CREATION },
     reference: { type: Object, default: null },
+    effectiveMonth: { type: Number, default: null },
   },
   components: {
     'ni-modal': Modal,
@@ -42,6 +43,9 @@ export default {
   setup (props, { emit }) {
     const { studyTrack, type } = toRefs(props);
     const isEdition = computed(() => type.value === EDITION);
+    const isNameDisplayed = computed(() => (
+      !isEdition.value || studyTrack.value.isDefault || studyTrack.value.isReusable
+    ));
     const showErrors = ref(false);
 
     const hide = () => {
@@ -64,6 +68,7 @@ export default {
       showErrors,
       // Computed
       isEdition,
+      isNameDisplayed,
       // Methods
       hide,
       input,
