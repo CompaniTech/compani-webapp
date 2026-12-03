@@ -41,7 +41,7 @@ export const defineAbilitiesFor = (user) => {
     can('update', 'coursebilling');
   }
   if (isVendorInterface && [VENDOR_ADMIN, TRAINING_ORGANISATION_MANAGER, TRAINER].includes(vendorRole)) {
-    can('update', 'course_pedagocical_follow_up');
+    can('update', 'course_pedagogical_follow_up');
   }
 
   return createMongoAbility(rules);

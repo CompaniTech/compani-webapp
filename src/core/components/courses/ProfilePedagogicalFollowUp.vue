@@ -15,6 +15,7 @@
         </div>
       </div>
     </q-card>
+    <attendance-indicators v-if="displayIndicators" :course="course" :attendances="attendances" />
     <course-step-list ref="courseStepList" :course="course" :is-rof-or-vendor-admin="isRofOrVendorAdmin"
       :can-update="canUpdateAttendances" :slot-in-attendance-sheet="slotInAttendanceSheet" @refresh="refreshCourse"
       :learners="learners" @update:attendances="setAttendances" />
@@ -30,7 +31,6 @@
         <ni-bi-color-button icon="file_download" label="Feuilles d'émargement vierges" size="16px"
           :disable="disableAttendanceSheetDownload || isArchived" @click="validateAttendanceSheetDownload" />
       </div>
-      <attendance-indicators v-if="displayIndicators" :course="course" :attendances="attendances" />
       <attendance-sheet-table :course="course" :can-update="canUpdateAttendances"
         @refresh-attendances="refreshAttendances" @update-slot-in-attendance-sheet="setSlotInAttendanceSheet" />
     </div>
@@ -281,7 +281,7 @@ export default {
     const canUpdateAttendances = computed(() => {
       const ability = defineAbilitiesFor(pick(loggedUser.value, ['role', 'company', '_id', 'sector']));
 
-      return ability.can('update', 'course_pedagocical_follow_up');
+      return ability.can('update', 'course_pedagogical_follow_up');
     });
 
     const isLastSlotStarted = computed(() => {

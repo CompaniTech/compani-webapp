@@ -328,12 +328,4 @@ export default {
 
 .ellipsis-cell
   max-width: 200px
-
-.chevron-btn
-  border-radius: 4px
-  color: $copper-grey-300
-
-.link
-  color: $copper-grey-800
-  text-decoration: underline
 </style>
