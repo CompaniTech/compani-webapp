@@ -2,6 +2,8 @@
   <ni-modal :model-value="modelValue" @hide="hide" @update:model-value="input" container-class="modal-container-lg">
     <template #title>
       <span class="text-weight-bold">Parcours type : {{ studyTrack.name }}</span>
+      <q-btn flat round dense size="m" color="primary" icon="edit" class="q-ml-sm" :disable="disableEdition"
+        @click="edit" />
     </template>
     <study-track-table :study-track="studyTrack" :validations="validations" visual-mode />
   </ni-modal>
@@ -16,17 +18,19 @@ export default {
   props: {
     modelValue: { type: Boolean, default: false },
     studyTrack: { type: Object, default: () => ({ subProgram: { steps: [] }, detailsPerStep: [], milestones: [] }) },
+    disableEdition: { type: Boolean, default: false },
   },
   components: {
     'ni-modal': Modal,
     'study-track-table': StudyTrackTable,
   },
-  emits: ['hide', 'update:model-value'],
+  emits: ['hide', 'update:model-value', 'edit'],
   setup (props, { emit }) {
     const validations = { monthsCount: { $error: false } };
 
     const hide = () => { emit('hide'); };
     const input = (event) => { emit('update:model-value', event); };
+    const edit = () => { emit('edit'); };
 
     return {
       // Data
@@ -34,6 +38,7 @@ export default {
       // Methods
       hide,
       input,
+      edit,
     };
   },
 };

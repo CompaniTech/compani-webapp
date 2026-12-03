@@ -56,10 +56,8 @@
         </q-slide-transition>
       </q-card>
       <div v-if="subProgram.status === PUBLISHED && !subProgram.isStrictlyELearning" class="row q-mb-md">
-        <ni-secondary-button :label="subProgram.studyTrack ? 'Modifier le parcours type' : 'Ajouter un parcours type'"
-          :disable="!!subProgram.archivedAt" @click="openModal(subProgram)" />
-        <ni-bi-color-button v-if="subProgram.studyTrack" class="q-ml-sm" icon="visibility"
-          @click="openStudyTrackVisualisationModal(subProgram.studyTrack)" />
+        <ni-secondary-button :label="subProgram.studyTrack ? 'Visualiser le parcours type' : 'Ajouter un parcours type'"
+          :disable="!subProgram.studyTrack && !!subProgram.archivedAt" @click="openModal(subProgram)" />
       </div>
       <q-checkbox :model-value="!!program.subPrograms[index].subjectToVat"
         label="La TVA s'applique à ce sous-programme" :disable="!!subProgram.archivedAt"
@@ -205,11 +203,13 @@
       :validations="studyTrackValidations.newStudyTrack" :loading="modalLoading"
       @hide="resetStudyTrackCreationModal" @submit="createStudyTrack" />
 
-    <study-track-edition-modal v-model="studyTrackEditionModal" v-model:study-track="editedStudyTrack" :type="EDITION"
-      :validations="studyTrackValidations.editedStudyTrack" :loading="modalLoading" :reference="studyTrackReference"
+    <study-track-edition-modal :model-value="studyTrackEditionModal" v-model:study-track="editedStudyTrack"
+      :type="EDITION" :validations="studyTrackValidations.editedStudyTrack" :loading="modalLoading"
+      :reference="studyTrackReference" @update:model-value="confirmStudyTrackEditionClose"
       @hide="resetStudyTrackEditionModal" @submit="editStudyTrack" />
 
-    <study-track-visualisation-modal v-model="studyTrackVisualisationModal" :study-track="editedStudyTrack" />
+    <study-track-visualisation-modal v-model="studyTrackVisualisationModal" :study-track="editedStudyTrack"
+      :disable-edition="isEditionDisabled" @edit="openStudyTrackEditionModal" />
   </div>
 </template>
 
@@ -444,11 +444,13 @@ export default {
       newStudyTrack,
       editedStudyTrack,
       reference: studyTrackReference,
+      isEditionDisabled,
       v$: studyTrackValidations,
       openStudyTrackCreationModal,
       resetStudyTrackCreationModal,
       createStudyTrack,
       openStudyTrackEditionModal,
+      confirmStudyTrackEditionClose,
       resetStudyTrackEditionModal,
       editStudyTrack,
       openStudyTrackVisualisationModal,
@@ -456,7 +458,7 @@ export default {
 
     const openModal = subProgram => (
       subProgram.studyTrack
-        ? openStudyTrackEditionModal(subProgram.studyTrack)
+        ? openStudyTrackVisualisationModal(subProgram)
         : openStudyTrackCreationModal(subProgram)
     );
 
@@ -950,10 +952,13 @@ export default {
       newStudyTrack,
       editedStudyTrack,
       studyTrackReference,
+      isEditionDisabled,
       studyTrackValidations,
       resetStudyTrackCreationModal,
       createStudyTrack,
       openModal,
+      openStudyTrackEditionModal,
+      confirmStudyTrackEditionClose,
       resetStudyTrackEditionModal,
       editStudyTrack,
       openStudyTrackVisualisationModal,

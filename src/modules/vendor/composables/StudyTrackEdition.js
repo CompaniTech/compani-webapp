@@ -1,4 +1,5 @@
 import { ref, computed } from 'vue';
+import { useQuasar } from 'quasar';
 import cloneDeep from 'lodash/cloneDeep';
 import useVuelidate from '@vuelidate/core';
 import { studyTrackValidation } from '@helpers/studyTracks';
@@ -8,6 +9,7 @@ import { E_LEARNING, DEFAULT_STUDY_TRACK_MONTHS } from '@data/constants';
 import { NotifyNegative, NotifyWarning, NotifyPositive } from '@components/popup/notify';
 
 export const useStudyTrackEdition = (modalLoading, refreshProgram) => {
+  const $q = useQuasar();
   const studyTrackCreationModal = ref(false);
   const studyTrackEditionModal = ref(false);
   const studyTrackVisualisationModal = ref(false);
@@ -27,6 +29,7 @@ export const useStudyTrackEdition = (modalLoading, refreshProgram) => {
   });
   const editedStudyTrackId = ref('');
   const reference = ref(null);
+  const isEditionDisabled = ref(false);
 
   const rules = computed(() => ({
     newStudyTrack: studyTrackValidation(true),
@@ -119,16 +122,28 @@ export const useStudyTrackEdition = (modalLoading, refreshProgram) => {
     };
   };
 
-  const openStudyTrackEditionModal = (studyTrack) => {
-    editedStudyTrackId.value = studyTrack._id;
-    editedStudyTrack.value = formatStudyTrackForForm(studyTrack);
-    reference.value = cloneDeep(studyTrack);
+  const openStudyTrackEditionModal = () => {
+    studyTrackVisualisationModal.value = false;
     studyTrackEditionModal.value = true;
   };
 
-  const openStudyTrackVisualisationModal = (studyTrack) => {
+  const openStudyTrackVisualisationModal = (subProgram) => {
+    const { studyTrack } = subProgram;
+    editedStudyTrackId.value = studyTrack._id;
     editedStudyTrack.value = formatStudyTrackForForm(studyTrack);
+    reference.value = cloneDeep(studyTrack);
+    isEditionDisabled.value = !!subProgram.archivedAt;
     studyTrackVisualisationModal.value = true;
+  };
+
+  const confirmStudyTrackEditionClose = () => {
+    $q.dialog({
+      title: 'Confirmation',
+      message: 'Êtes-vous sûr(e) de vouloir quitter sans enregistrer les modifications&nbsp;?',
+      html: true,
+      ok: 'Oui',
+      cancel: 'Non',
+    }).onOk(() => { studyTrackEditionModal.value = false; });
   };
 
   const resetStudyTrackEditionModal = () => {
@@ -171,12 +186,14 @@ export const useStudyTrackEdition = (modalLoading, refreshProgram) => {
     newStudyTrack,
     editedStudyTrack,
     reference,
+    isEditionDisabled,
     v$,
     // Methods
     openStudyTrackCreationModal,
     resetStudyTrackCreationModal,
     createStudyTrack,
     openStudyTrackEditionModal,
+    confirmStudyTrackEditionClose,
     resetStudyTrackEditionModal,
     editStudyTrack,
     openStudyTrackVisualisationModal,
