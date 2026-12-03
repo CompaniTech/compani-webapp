@@ -14,13 +14,15 @@
         <div class="slot-summary-subtitle">{{ slotSummary.subtitle }}</div>
       </q-item-section>
     </q-item>
-    <step-slot-card v-for="step in onSiteOrRemoteSteps" :key="step._id" :step="step" :course="course"
-      :index="course.subProgram.steps.findIndex(s => s._id === step._id)" :slots="slotsByStep[step._id]"
-      :attendances="attendances" :can-create-slot="canCreateSlot" @add-slots="openMultipleSlotCreationModal"
-      :can-edit="canEditSlots" @open-slot-edition="openEditionModal" :trainees="traineesWithAttendance"
-      :disable-checkbox="disableCheckbox" :can-update-attendances="canUpdate"
-      @add-unsubscribed-trainee="openTraineeAttendanceAdditionModal" @update-attendance="updateAttendanceCheckbox"
-      @update-slot-attendance="updateSlotCheckbox" />
+    <template v-if="areAttendancesLoaded">
+      <step-slot-card v-for="step in onSiteOrRemoteSteps" :key="step._id" :step="step" :course="course"
+        :index="course.subProgram.steps.findIndex(s => s._id === step._id)" :slots="slotsByStep[step._id]"
+        :attendances="attendances" :can-create-slot="canCreateSlot" @add-slots="openMultipleSlotCreationModal"
+        :can-edit="canEditSlots" @open-slot-edition="openEditionModal" :trainees="traineesWithAttendance"
+        :disable-checkbox="disableCheckbox" :can-update-attendances="canUpdate"
+        @add-unsubscribed-trainee="openTraineeAttendanceAdditionModal" @update-attendance="updateAttendanceCheckbox"
+        @update-slot-attendance="updateSlotCheckbox" />
+    </template>
 
     <slot-edition-modal v-model="editionModal" :edited-course-slot="editedCourseSlot" :step-types="stepTypes"
       :validations="courseSlotValidations.editedCourseSlot" @hide="resetEditionModal" :loading="slotModalLoading"
@@ -85,6 +87,7 @@ export default {
     const $store = useStore();
 
     const attendanceModalLoading = ref(false);
+    const areAttendancesLoaded = ref(false);
 
     const loggedUser = computed(() => $store.state.main.loggedUser);
 
@@ -183,6 +186,7 @@ export default {
         refreshAttendances({ course: course.value._id }),
         ...(!isSingleCourse.value ? [getPotentialTrainees()] : []),
       ]);
+      areAttendancesLoaded.value = true;
     };
 
     created();
@@ -191,6 +195,7 @@ export default {
       // Data
       isVendorInterface,
       attendanceModalLoading,
+      areAttendancesLoaded,
       slotCreationLoading,
       slotModalLoading,
       editedCourseSlot,

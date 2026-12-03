@@ -11,6 +11,12 @@ import {
   TRAINER_ROLE_OPTIONS,
   PRESENT,
   MISSING,
+  TO_PLAN,
+  UPCOMING,
+  NOT_SIGNED,
+  PARTIALLY_SIGNED,
+  SIGNED,
+  SLOT_STATUSES_TO_REGULARIZE,
 } from '@data/constants';
 import get from 'lodash/get';
 import CompaniDate from '@helpers/dates/companiDates';
@@ -92,19 +98,33 @@ export const isCoursePriceExceeded = (prices, validatedBillsAmount, billsToValid
   return isGreaterThan(add(validatedBillsAmount, billsToValidateAmount), coursePrice);
 };
 
+const getSlotAttendanceStatus = (slot, attendancesCount, concernedCount) => {
+  if (!slot.startDate) return TO_PLAN;
+  if (CompaniDate(slot.startDate).isAfter(CompaniDate().endOf('day'))) return UPCOMING;
+  if (!attendancesCount) return NOT_SIGNED;
+  if (attendancesCount < concernedCount) return PARTIALLY_SIGNED;
+
+  return SIGNED;
+};
+
 export const getSlotAttendanceInfos = (slot, attendances, course) => {
   const concernedTraineeIds = slot.trainees || course.trainees.map(t => t._id);
   const filledAttendances = attendances.filter(a => a.courseSlot === slot._id &&
     [PRESENT, MISSING].includes(a.status) && concernedTraineeIds.includes(a.trainee));
+  const attendancesCount = filledAttendances.length;
+  const concernedCount = concernedTraineeIds.length;
+  const missingCount = filledAttendances.filter(a => a.status === MISSING).length;
+  const status = getSlotAttendanceStatus(slot, attendancesCount, concernedCount);
 
-  return { attendancesCount: filledAttendances.length, concernedCount: concernedTraineeIds.length };
+  return { status, attendancesCount, concernedCount, missingCount };
 };
 
-export const getStepSignedDuration = (slots, attendances, course) => {
-  const presentSlotIds = attendances.filter(a => a.status === PRESENT).map(a => a.courseSlot);
-  const signedSlots = slots
-    .filter(s => s.startDate && presentSlotIds.includes(s._id))
-    .map(s => ({ ...s, step: course.subProgram.steps.find(step => step._id === s.step) }));
+export const getStepSlotsSummary = statuses => ({
+  toPlan: statuses.filter(status => status === TO_PLAN).length,
+  upcoming: statuses.filter(status => status === UPCOMING).length,
+  toRegularize: statuses.filter(status => SLOT_STATUSES_TO_REGULARIZE.includes(status)).length,
+  signed: statuses.filter(status => status === SIGNED).length,
+});
 
-  return getISOTotalDuration(signedSlots);
-};
+export const getStepSignedDuration = (signedSlots, course) => getISOTotalDuration(signedSlots
+  .map(s => ({ ...s, step: course.subProgram.steps.find(step => step._id === s.step) })));
