@@ -10,6 +10,7 @@ import {
   SELF_POSITIONNING,
   TRAINER_ROLE_OPTIONS,
   PRESENT,
+  MISSING,
 } from '@data/constants';
 import get from 'lodash/get';
 import CompaniDate from '@helpers/dates/companiDates';
@@ -89,6 +90,14 @@ export const isCoursePriceExceeded = (prices, validatedBillsAmount, billsToValid
   const coursePrice = add(globalPrice, get(prices, '[0].trainerFees', 0));
 
   return isGreaterThan(add(validatedBillsAmount, billsToValidateAmount), coursePrice);
+};
+
+export const getSlotAttendanceInfos = (slot, attendances, course) => {
+  const concernedTraineeIds = slot.trainees || course.trainees.map(t => t._id);
+  const filledAttendances = attendances.filter(a => a.courseSlot === slot._id &&
+    [PRESENT, MISSING].includes(a.status) && concernedTraineeIds.includes(a.trainee));
+
+  return { attendancesCount: filledAttendances.length, concernedCount: concernedTraineeIds.length };
 };
 
 export const getStepSignedDuration = (slots, attendances, course) => {
