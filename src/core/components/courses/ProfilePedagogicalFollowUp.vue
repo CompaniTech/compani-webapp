@@ -15,29 +15,7 @@
         </div>
       </div>
     </q-card>
-    <div class="q-mt-lg q-mb-xl">
-      <div class="row items-center justify-between q-mb-md">
-        <p class="text-weight-bold q-mb-none">Créneaux et émargements · par étape</p>
-        <ni-button v-if="isRofOrVendorAdmin && isVendorInterface" label="Importer des créneaux" color="primary"
-          icon="upload" @click="openSlotsCsvUploadModal" />
-      </div>
-      <q-item v-if="!isSingleCourse" class="slot-summary q-mb-md">
-        <q-item-section side>
-          <q-icon color="copper-grey-700" size="xl" :name="slotSummary.icon" />
-        </q-item-section>
-        <q-item-section>
-          <div class="text-weight-bold">{{ slotSummary.title }}</div>
-          <div class="slot-summary-subtitle">{{ slotSummary.subtitle }}</div>
-        </q-item-section>
-      </q-item>
-      <step-slot-card v-for="step in onSiteOrRemoteSteps" :key="step._id" :step="step" :course="course"
-        :index="course.subProgram.steps.findIndex(s => s._id === step._id)" :slots="slotsByStep[step._id]"
-        :attendances="attendances" :can-create-slot="canCreateSlot" @add-slots="openMultipleSlotCreationModal"
-        :can-edit="canEditSlots" @open-slot-edition="openEditionModal" :trainees="traineesWithAttendance"
-        :disable-checkbox="disableCheckbox" :can-update-attendances="canUpdate"
-        @add-unsubscribed-trainee="openTraineeAttendanceAdditionModal" @update-attendance="updateAttendanceCheckbox"
-        @update-slot-attendance="updateSlotCheckbox" />
-    </div>
+    <slot-attendance-table :course="course" :is-rof-or-vendor-admin="isRofOrVendorAdmin" @refresh="refreshCourse" />
     <div class="q-mt-lg q-mb-xl">
       <p class="text-weight-bold">Émargements</p>
       <div v-if="isIntraOrIntraHoldingOrVendor" class="q-mb-md">
@@ -140,26 +118,6 @@
       @hide="resetCompletionCertificateAdditionModal" v-model:new-completion-certificate="newCompletionCertificate"
       @submit="addCompletionCertificate" :validations="v$.newCompletionCertificate" :trainee-options="traineeOptions"
       :month-options="monthOptions" />
-
-    <slot-edition-modal v-model="editionModal" :edited-course-slot="editedCourseSlot" :step-types="stepTypes"
-      :validations="courseSlotValidations.editedCourseSlot" @hide="resetEditionModal" :loading="slotModalLoading"
-      @delete="deleteCourseSlot" @submit="updateCourseSlot" @update="setCourseSlot" :is-only-slot="isOnlySlot"
-      :is-planned-slot="isPlannedSlot" @unplan-slot="unplanSlot" :can-create-slot="canCreateSlot"
-      :trainee-options="slotTraineeOptions" :can-update-concerned-trainees="canUpdateConcernedTrainees"
-      :trainer-options="trainerOptions" :can-update-slot-trainers="canUpdateSlotTrainers"
-      :address-options="addressOptions" />
-
-    <multiple-slot-creation-modal v-model="multipleSlotCreationModal" v-model:slots-to-add="slotsToAdd"
-      @hide="resetCreationModal" @submit="createCourseSlots" :validations="courseSlotValidations.slotsToAdd"
-      :loading="slotCreationLoading" />
-
-    <trainee-attendance-creation-modal v-model="traineeAdditionModal" :course="course"
-      @hide="resetNewTraineeAttendance" :loading="attendanceModalLoading"
-      :validation="attendanceValidations.newTraineeAttendance" :trainee-filter-options="traineeFilterOptions"
-      v-model:new-trainee-attendance="newTraineeAttendance" :trainees="traineesWithAttendance" @submit="addTrainee" />
-
-    <upload-csv-modal v-model="csvUploadModal" @hide="resetCsvUploadModal" @submit="uploadSlotsCsv"
-      v-model:csv="csv" :loading="csvLoading" :validations="courseSlotValidations.csv" :constraints="constraints" />
   </div>
 </template>
 
@@ -189,17 +147,9 @@ import DateInput from '@components/form/DateInput';
 import PrimaryButton from '@components/PrimaryButton';
 import QuestionnaireQRCodeCell from '@components/courses/QuestionnaireQRCodeCell';
 import CompletionCertificateTable from '@components/table/CompletionCertificateTable';
-import StepSlotCard from '@components/courses/StepSlotCard';
-import MultipleSlotCreationModal from '@components/courses/MultipleSlotCreationModal';
-import SlotEditionModal from '@components/courses/SlotEditionModal';
-import UploadCsvModal from '@components/courses/UploadCsvModal';
-import TraineeAttendanceCreationModal from '@components/table/TraineeAttendanceCreationModal';
-import Button from '@components/Button';
+import SlotAttendanceTable from '@components/courses/SlotAttendanceTable';
 import {
   E_LEARNING,
-  DAY_MONTH_YEAR,
-  INTER_B2B,
-  SINGLE,
   SHORT_DURATION_H_MM,
   DD_MM_YYYY,
   END_OF_COURSE,
@@ -232,12 +182,10 @@ import {
 } from '@helpers/utils';
 import { composeCourseName, formatSlotSchedule, isInterrupted } from '@helpers/courses';
 import { downloadZip } from '@helpers/file';
-import { defineAbilitiesFor, defineAbilitiesForCourse } from '@helpers/ability';
+import { defineAbilitiesForCourse } from '@helpers/ability';
 import { useCourses } from '@composables/courses';
 import { useTraineeFollowUp } from '@composables/traineeFollowUp';
 import { useCompletionCertificates } from '@composables/completionCertificates';
-import { useCourseSlots } from '@composables/courseSlots';
-import { useAttendances } from '@composables/attendances';
 
 export default {
   name: 'ProfilePedagogicalFollowUp',
@@ -253,12 +201,7 @@ export default {
     'completion-certificate-table': CompletionCertificateTable,
     'ni-primary-button': PrimaryButton,
     'completion-certificate-addition-modal': CompletionCertificateAdditionModal,
-    'step-slot-card': StepSlotCard,
-    'multiple-slot-creation-modal': MultipleSlotCreationModal,
-    'slot-edition-modal': SlotEditionModal,
-    'upload-csv-modal': UploadCsvModal,
-    'trainee-attendance-creation-modal': TraineeAttendanceCreationModal,
-    'ni-button': Button,
+    'slot-attendance-table': SlotAttendanceTable,
   },
   props: {
     profileId: { type: String, required: true },
@@ -371,95 +314,6 @@ export default {
       (areQuestionnaireAnswersVisible.value || areQuestionnaireQRCodeVisible.value)));
 
     const refreshCourse = () => $store.dispatch('course/fetchCourse', { courseId: profileId.value });
-
-    const {
-      slotCreationLoading,
-      modalLoading: slotModalLoading,
-      editedCourseSlot,
-      editionModal,
-      isOnlySlot,
-      isPlannedSlot,
-      multipleSlotCreationModal,
-      slotsToAdd,
-      csvUploadModal,
-      csvLoading,
-      csv,
-      constraints,
-      traineeOptions: slotTraineeOptions,
-      trainerOptions,
-      addressOptions,
-      stepTypes,
-      canCreateSlot,
-      canUpdateConcernedTrainees,
-      canUpdateSlotTrainers,
-      openEditionModal,
-      resetEditionModal,
-      updateCourseSlot,
-      deleteCourseSlot,
-      unplanSlot,
-      setCourseSlot,
-      openMultipleSlotCreationModal,
-      createCourseSlots,
-      resetCreationModal,
-      openSlotsCsvUploadModal,
-      resetCsvUploadModal,
-      uploadSlotsCsv,
-      courseSlotValidations,
-    } = useCourseSlots(course, refreshCourse);
-
-    const canUpdate = computed(() => {
-      const ability = defineAbilitiesFor(pick(loggedUser.value, ['role', 'company', '_id', 'sector']));
-
-      return ability.can('update', 'course_pedagocical_follow_up');
-    });
-
-    const attendanceModalLoading = ref(false);
-    const {
-      attendances,
-      traineeAdditionModal,
-      newTraineeAttendance,
-      traineesWithAttendance,
-      traineeFilterOptions,
-      disableCheckbox,
-      getPotentialTrainees,
-      refreshAttendances,
-      updateAttendanceCheckbox,
-      updateSlotCheckbox,
-      addTrainee,
-      resetNewTraineeAttendance,
-      openTraineeAttendanceAdditionModal,
-      attendanceValidations,
-    } = useAttendances(course, isClientInterface, canUpdate, loggedUser, attendanceModalLoading);
-
-    const canEditSlots = computed(() => !(isClientInterface && [INTER_B2B, SINGLE].includes(course.value.type)));
-
-    const onSiteOrRemoteSteps = computed(() => course.value.subProgram.steps.filter(step => step.type !== E_LEARNING));
-
-    const slotSummary = computed(() => {
-      const slotsToPlanLength = course.value.slotsToPlan.length;
-      const slotDates = [...new Set(course.value.slots.map(slot => CompaniDate(slot.startDate).startOf('day').toISO()))]
-        .sort(ascendingSort);
-
-      const totalDate = slotsToPlanLength + slotDates.length;
-      if (!totalDate) return { title: 'Pas de date prévue', subtitle: '', icon: 'mdi-calendar-remove' };
-
-      const slotsWithStep = course.value.slots
-        .map(slot => ({ ...slot, step: course.value.subProgram.steps.find(s => s._id === slot.step) }));
-      const duration = CompaniDuration(getISOTotalDuration(slotsWithStep)).format(SHORT_DURATION_H_MM);
-      const slotsToPlanTitle = slotsToPlanLength ? ` dont ${slotsToPlanLength} à planifier, ` : '';
-      const subtitle = slotDates.length
-        ? `du ${CompaniDate(slotDates[0]).format(DAY_MONTH_YEAR)} au `
-          + `${CompaniDate(slotDates[slotDates.length - 1]).format(DAY_MONTH_YEAR)}`
-        : '';
-
-      return {
-        title: `${formatQuantity('date', totalDate)}, ${slotsToPlanTitle}${duration}`,
-        subtitle,
-        icon: 'mdi-calendar-range',
-      };
-    });
-
-    const slotsByStep = computed(() => groupBy([...course.value.slots, ...course.value.slotsToPlan], 'step'));
 
     const courseHasElearningStep = computed(() => course.value.subProgram.steps.some(step => step.type === E_LEARNING));
 
@@ -803,9 +657,9 @@ export default {
     };
 
     const created = async () => {
-      const promises = [getFollowUp(), refreshAttendances({ course: course.value._id })];
+      const promises = [getFollowUp()];
       if (!isSingleCourse.value) {
-        promises.push(getUnsubscribedAttendances(), getPotentialTrainees());
+        promises.push(getUnsubscribedAttendances());
         if (!isClientInterface) promises.push(refreshQuestionnaires(), getQuestionnaireQRCode());
       }
 
@@ -853,47 +707,9 @@ export default {
       modalLoading,
       disableButton,
       estimatedStartDate,
-      slotCreationLoading,
-      multipleSlotCreationModal,
-      slotsToAdd,
-      courseSlotValidations,
-      slotModalLoading,
-      editedCourseSlot,
-      editionModal,
-      isOnlySlot,
-      isPlannedSlot,
-      csvUploadModal,
-      csvLoading,
-      csv,
-      constraints,
       // Computed
       course,
       courseHasElearningStep,
-      onSiteOrRemoteSteps,
-      canCreateSlot,
-      canEditSlots,
-      slotTraineeOptions,
-      trainerOptions,
-      addressOptions,
-      stepTypes,
-      canUpdateConcernedTrainees,
-      canUpdateSlotTrainers,
-      slotsByStep,
-      slotSummary,
-      attendances,
-      attendanceModalLoading,
-      traineeAdditionModal,
-      newTraineeAttendance,
-      traineesWithAttendance,
-      traineeFilterOptions,
-      disableCheckbox,
-      canUpdate,
-      attendanceValidations,
-      updateAttendanceCheckbox,
-      updateSlotCheckbox,
-      addTrainee,
-      resetNewTraineeAttendance,
-      openTraineeAttendanceAdditionModal,
       disableDownloadCompletionCertificates,
       followUpDisabled,
       followUpMissingInfo,
@@ -931,32 +747,13 @@ export default {
       generateCompletionCertificate,
       validateCompletionCertificateDeletion,
       updateEstimatedStartDate,
-      openMultipleSlotCreationModal,
-      createCourseSlots,
-      resetCreationModal,
-      openEditionModal,
-      resetEditionModal,
-      updateCourseSlot,
-      deleteCourseSlot,
-      unplanSlot,
-      setCourseSlot,
-      openSlotsCsvUploadModal,
-      resetCsvUploadModal,
-      uploadSlotsCsv,
+      refreshCourse,
     };
   },
 };
 </script>
 
 <style lang="sass" scoped>
-.slot-summary
-  padding: 0
-  &-subtitle
-    font-style: italic
-    font-size: 16px
-    @media screen and (max-width: 767px)
-      font-size: 13px
-
 .course-status
   width: 7rem
   height: 2rem
