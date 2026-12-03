@@ -33,7 +33,10 @@
       <step-slot-card v-for="step in onSiteOrRemoteSteps" :key="step._id" :step="step" :course="course"
         :index="course.subProgram.steps.findIndex(s => s._id === step._id)" :slots="slotsByStep[step._id]"
         :attendances="attendances" :can-create-slot="canCreateSlot" @add-slots="openMultipleSlotCreationModal"
-        :can-edit="canEditSlots" @open-slot-edition="openEditionModal" />
+        :can-edit="canEditSlots" @open-slot-edition="openEditionModal" :trainees="traineesWithAttendance"
+        :disable-checkbox="disableCheckbox" :can-update-attendances="canUpdate"
+        @add-unsubscribed-trainee="openTraineeAttendanceAdditionModal" @update-attendance="updateAttendanceCheckbox"
+        @update-slot-attendance="updateSlotCheckbox" />
     </div>
     <div class="q-mt-lg q-mb-xl">
       <p class="text-weight-bold">Émargements</p>
@@ -150,6 +153,11 @@
       @hide="resetCreationModal" @submit="createCourseSlots" :validations="courseSlotValidations.slotsToAdd"
       :loading="slotCreationLoading" />
 
+    <trainee-attendance-creation-modal v-model="traineeAdditionModal" :course="course"
+      @hide="resetNewTraineeAttendance" :loading="attendanceModalLoading"
+      :validation="attendanceValidations.newTraineeAttendance" :trainee-filter-options="traineeFilterOptions"
+      v-model:new-trainee-attendance="newTraineeAttendance" :trainees="traineesWithAttendance" @submit="addTrainee" />
+
     <upload-csv-modal v-model="csvUploadModal" @hide="resetCsvUploadModal" @submit="uploadSlotsCsv"
       v-model:csv="csv" :loading="csvLoading" :validations="courseSlotValidations.csv" :constraints="constraints" />
   </div>
@@ -185,6 +193,7 @@ import StepSlotCard from '@components/courses/StepSlotCard';
 import MultipleSlotCreationModal from '@components/courses/MultipleSlotCreationModal';
 import SlotEditionModal from '@components/courses/SlotEditionModal';
 import UploadCsvModal from '@components/courses/UploadCsvModal';
+import TraineeAttendanceCreationModal from '@components/table/TraineeAttendanceCreationModal';
 import Button from '@components/Button';
 import {
   E_LEARNING,
@@ -248,6 +257,7 @@ export default {
     'multiple-slot-creation-modal': MultipleSlotCreationModal,
     'slot-edition-modal': SlotEditionModal,
     'upload-csv-modal': UploadCsvModal,
+    'trainee-attendance-creation-modal': TraineeAttendanceCreationModal,
     'ni-button': Button,
   },
   props: {
@@ -403,7 +413,23 @@ export default {
       return ability.can('update', 'course_pedagocical_follow_up');
     });
 
-    const { attendances, refreshAttendances } = useAttendances(course, isClientInterface, canUpdate, loggedUser);
+    const attendanceModalLoading = ref(false);
+    const {
+      attendances,
+      traineeAdditionModal,
+      newTraineeAttendance,
+      traineesWithAttendance,
+      traineeFilterOptions,
+      disableCheckbox,
+      getPotentialTrainees,
+      refreshAttendances,
+      updateAttendanceCheckbox,
+      updateSlotCheckbox,
+      addTrainee,
+      resetNewTraineeAttendance,
+      openTraineeAttendanceAdditionModal,
+      attendanceValidations,
+    } = useAttendances(course, isClientInterface, canUpdate, loggedUser, attendanceModalLoading);
 
     const canEditSlots = computed(() => !(isClientInterface && [INTER_B2B, SINGLE].includes(course.value.type)));
 
@@ -779,7 +805,7 @@ export default {
     const created = async () => {
       const promises = [getFollowUp(), refreshAttendances({ course: course.value._id })];
       if (!isSingleCourse.value) {
-        promises.push(getUnsubscribedAttendances());
+        promises.push(getUnsubscribedAttendances(), getPotentialTrainees());
         if (!isClientInterface) promises.push(refreshQuestionnaires(), getQuestionnaireQRCode());
       }
 
@@ -855,6 +881,19 @@ export default {
       slotsByStep,
       slotSummary,
       attendances,
+      attendanceModalLoading,
+      traineeAdditionModal,
+      newTraineeAttendance,
+      traineesWithAttendance,
+      traineeFilterOptions,
+      disableCheckbox,
+      canUpdate,
+      attendanceValidations,
+      updateAttendanceCheckbox,
+      updateSlotCheckbox,
+      addTrainee,
+      resetNewTraineeAttendance,
+      openTraineeAttendanceAdditionModal,
       disableDownloadCompletionCertificates,
       followUpDisabled,
       followUpMissingInfo,
