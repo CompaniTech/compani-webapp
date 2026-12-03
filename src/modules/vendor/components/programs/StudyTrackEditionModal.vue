@@ -27,7 +27,7 @@ export default {
   name: 'StudyTrackEditionModal',
   props: {
     modelValue: { type: Boolean, default: false },
-    studyTrack: { type: Object, default: () => ({ subProgram: { steps: [] }, detailsPerStep: [], milestones: [] }) },
+    studyTrack: { type: Object, default: () => ({ detailsPerStep: [], milestones: [] }) },
     validations: { type: Object, default: () => ({}) },
     loading: { type: Boolean, default: false },
     type: { type: String, default: CREATION },

@@ -130,7 +130,7 @@ export default {
       prices: { global: '', trainerFees: '' },
       tradeName: '',
       studyTrack: {
-        subProgram: { _id: '', steps: [] },
+        subProgram: '',
         name: '',
         monthsCount: DEFAULT_STUDY_TRACK_MONTHS,
         detailsPerStep: [],
@@ -260,7 +260,7 @@ export default {
     const selectStudyTrack = (selectedStudyTrack) => {
       if (!selectedStudyTrack) {
         newCourse.value.studyTrack = {
-          subProgram: { _id: '', steps: [] },
+          subProgram: '',
           name: '',
           monthsCount: DEFAULT_STUDY_TRACK_MONTHS,
           detailsPerStep: [],
@@ -275,13 +275,11 @@ export default {
 
       newCourse.value.studyTrack = {
         name: '',
-        subProgram: {
-          _id: selectedStudyTrack.subProgram,
-          steps: details.map(d => ({ _id: d.step._id, name: d.step.name })),
-        },
+        subProgram: selectedStudyTrack.subProgram,
         monthsCount: (details.length ? details[0].durations : eLearningDurations).length,
         detailsPerStep: details.map(d => ({
           step: d.step._id,
+          name: d.step.name,
           durations: d.durations.map(secondsToHours),
           targets: d.targets || [],
         })),
@@ -358,7 +356,7 @@ export default {
         trainee: '',
         prices: { global: '', trainerFees: '' },
         studyTrack: {
-          subProgram: { _id: '', steps: [] },
+          subProgram: '',
           name: '',
           monthsCount: DEFAULT_STUDY_TRACK_MONTHS,
           detailsPerStep: [],

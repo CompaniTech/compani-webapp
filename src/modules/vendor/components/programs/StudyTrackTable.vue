@@ -141,7 +141,7 @@ import SecondaryButton from '@components/SecondaryButton';
 export default {
   name: 'StudyTrackTable',
   props: {
-    studyTrack: { type: Object, default: () => ({ subProgram: { steps: [] }, detailsPerStep: [], milestones: [] }) },
+    studyTrack: { type: Object, default: () => ({ detailsPerStep: [], milestones: [] }) },
     reference: { type: Object, default: null },
     validations: { type: Object, default: () => ({}) },
     showErrors: { type: Boolean, default: false },
@@ -184,11 +184,9 @@ export default {
       month: showErrors.value && m.month === null,
     })));
 
-    const getStepName = stepId => (studyTrack.value.subProgram.steps || []).find(s => s._id === stepId)?.name || '';
-
     const rows = computed(() => [
       ...(studyTrack.value.detailsPerStep || [])
-        .map(d => ({ key: d.step, name: getStepName(d.step), durations: d.durations, targets: d.targets })),
+        .map(d => ({ key: d.step, name: d.name, durations: d.durations, targets: d.targets })),
       ...studyTrack.value.eLearningDurations
         ? [{ key: 'e_learning', name: 'E-learning', durations: studyTrack.value.eLearningDurations, isELearning: true }]
         : [],

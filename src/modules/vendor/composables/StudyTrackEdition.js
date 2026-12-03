@@ -15,7 +15,7 @@ export const useStudyTrackEdition = (modalLoading, refreshProgram) => {
   const studyTrackVisualisationModal = ref(false);
 
   const newStudyTrack = ref({
-    subProgram: { _id: '', steps: [] },
+    subProgram: '',
     name: '',
     monthsCount: DEFAULT_STUDY_TRACK_MONTHS,
     detailsPerStep: [],
@@ -42,7 +42,7 @@ export const useStudyTrackEdition = (modalLoading, refreshProgram) => {
 
     return {
       name: studyTrack.name,
-      ...studyTrack.subProgram && { subProgram: studyTrack.subProgram._id },
+      ...studyTrack.subProgram && { subProgram: studyTrack.subProgram },
       detailsPerStep: detailsPerStep.map(d => ({
         step: d.step,
         durations: d.durations.map(hoursToSeconds),
@@ -62,8 +62,8 @@ export const useStudyTrackEdition = (modalLoading, refreshProgram) => {
       name: '',
       monthsCount: DEFAULT_STUDY_TRACK_MONTHS,
       milestones: [],
-      subProgram: { _id: subProgram._id, steps: steps.map(s => ({ _id: s._id, name: s.name })) },
-      detailsPerStep: steps.map(s => ({ step: s._id, durations: emptyDurations(), targets: [] })),
+      subProgram: subProgram._id,
+      detailsPerStep: steps.map(s => ({ step: s._id, name: s.name, durations: emptyDurations(), targets: [] })),
       ...hasELearning && { eLearningDurations: emptyDurations() },
     };
     studyTrackCreationModal.value = true;
@@ -71,7 +71,7 @@ export const useStudyTrackEdition = (modalLoading, refreshProgram) => {
 
   const resetStudyTrackCreationModal = () => {
     newStudyTrack.value = {
-      subProgram: { _id: '', steps: [] },
+      subProgram: '',
       name: '',
       monthsCount: DEFAULT_STUDY_TRACK_MONTHS,
       detailsPerStep: [],
@@ -107,13 +107,10 @@ export const useStudyTrackEdition = (modalLoading, refreshProgram) => {
 
     return {
       name: studyTrack.name || '',
-      subProgram: {
-        _id: studyTrack.subProgram,
-        steps: details.map(d => ({ _id: d.step._id, name: d.step.name })),
-      },
       monthsCount: (details.length ? details[0].durations : eLearningDurations).length,
       detailsPerStep: details.map(d => ({
         step: d.step._id,
+        name: d.step.name,
         durations: d.durations.map(secondsToHours),
         targets: d.targets || [],
       })),

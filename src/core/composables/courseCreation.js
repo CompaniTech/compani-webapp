@@ -40,7 +40,7 @@ export const useCourseCreation = (newCourse, activeCourses, archivedCourses, v$)
 
     return {
       ...isReusable && { name, isReusable },
-      subProgram: studyTrack.subProgram._id,
+      subProgram: studyTrack.subProgram,
       detailsPerStep: detailsPerStep.map(d => ({
         step: d.step,
         durations: d.durations.map(hoursToSeconds),
@@ -90,7 +90,7 @@ export const useCourseCreation = (newCourse, activeCourses, archivedCourses, v$)
       courseCreationModal.value = false;
       NotifyPositive('Formation créée.');
 
-      if (get(newCourse.value, 'studyTrack.subProgram._id')) {
+      if (get(newCourse.value, 'studyTrack.subProgram')) {
         const payload = formatStudyTrackPayload(newCourse.value.studyTrack);
         await createCourseStudyTrack({ ...payload, course: course._id });
       }
