@@ -24,9 +24,10 @@
         :index="course.subProgram.steps.findIndex(s => s._id === step._id)" :slots="slotsByStep[step._id]"
         :attendances="attendances" :trainees="traineesWithAttendance" :slot-in-attendance-sheet="slotInAttendanceSheet"
         :can-create-slot="canCreateSlot" :can-edit="canEditSlots" :can-update-attendances="canUpdate"
-        :disable-checkbox="disableCheckbox" @add-slots="openMultipleSlotCreationModal"
-        @open-slot-edition="openEditionModal" @update-attendance="updateAttendanceCheckbox"
-        @update-slot-attendance="updateSlotCheckbox" @add-unsubscribed-trainee="openTraineeAttendanceAdditionModal" />
+        :logged-trainer-id="loggedTrainerId" :disable-checkbox="disableCheckbox"
+        @add-slots="openMultipleSlotCreationModal" @open-slot-edition="openEditionModal"
+        @update-attendance="updateAttendanceCheckbox" @update-slot-attendance="updateSlotCheckbox"
+        @add-unsubscribed-trainee="openTraineeAttendanceAdditionModal" />
     </template>
 
     <slot-edition-modal v-model="editionModal" :edited-course-slot="editedCourseSlot" :step-types="stepTypes"
@@ -54,6 +55,7 @@
 <script>
 import { computed, ref, toRefs, watch } from 'vue';
 import { useStore } from 'vuex';
+import get from 'lodash/get';
 import groupBy from 'lodash/groupBy';
 import Button from '@components/Button';
 import StepSlotCard from '@components/courses/StepSlotCard';
@@ -61,7 +63,15 @@ import SlotEditionModal from '@components/courses/SlotEditionModal';
 import MultipleSlotCreationModal from '@components/courses/MultipleSlotCreationModal';
 import UploadCsvModal from '@components/courses/UploadCsvModal';
 import TraineeAttendanceCreationModal from '@components/table/TraineeAttendanceCreationModal';
-import { DAY_MONTH_YEAR, E_LEARNING, INTER_B2B, MISSING, SHORT_DURATION_H_MM, SINGLE } from '@data/constants';
+import {
+  DAY_MONTH_YEAR,
+  E_LEARNING,
+  INTER_B2B,
+  MISSING,
+  SHORT_DURATION_H_MM,
+  SINGLE,
+  TRAINER,
+} from '@data/constants';
 import CompaniDate from '@helpers/dates/companiDates';
 import CompaniDuration from '@helpers/dates/companiDurations';
 import { ascendingSort, getISOTotalDuration } from '@helpers/dates/utils';
@@ -97,6 +107,11 @@ export default {
     const loggedUser = computed(() => $store.state.main.loggedUser);
 
     const { isClientInterface, isVendorInterface, isSingleCourse } = useCourses(course);
+
+    const loggedUserIsCourseTrainer = computed(() => get(loggedUser.value, 'role.vendor.name') === TRAINER &&
+      course.value.trainers.some(trainer => trainer._id === loggedUser.value._id));
+
+    const loggedTrainerId = computed(() => (loggedUserIsCourseTrainer.value ? loggedUser.value._id : ''));
 
     const canEditSlots = computed(() => !(isClientInterface && [INTER_B2B, SINGLE].includes(course.value.type)));
 
@@ -228,6 +243,7 @@ export default {
       newTraineeAttendance,
       // Computed
       isSingleCourse,
+      loggedTrainerId,
       canEditSlots,
       traineeOptions,
       trainerOptions,

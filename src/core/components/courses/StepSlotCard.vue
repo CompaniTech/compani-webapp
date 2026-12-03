@@ -38,16 +38,16 @@
             <q-btn v-if="col.name === 'expand' && props.row.startDate" outline dense square size="sm"
               class="chevron-btn"
               :icon="props.expand ? 'arrow_drop_down' : 'arrow_right'" />
-            <a v-else-if="col.name === 'address' && !props.row.startDate && canEdit" class="link cursor-pointer"
-              @click.stop="openSlotEdition(props.row)">
+            <a v-else-if="col.name === 'address' && !props.row.startDate && canEditSlot(props.row)"
+              class="link cursor-pointer" @click.stop="openSlotEdition(props.row)">
               Programmer
             </a>
             <a v-else-if="col.name === 'address' && step.type !== ON_SITE && props.row.meetingLink"
               class="link" :href="props.row.meetingLink" target="_blank" @click.stop>
               Visio
             </a>
-            <q-btn v-else-if="col.name === 'actions' && props.row.startDate && canEdit" flat dense round size="sm"
-              icon="edit" color="copper-grey-500" @click.stop="openSlotEdition(props.row)" />
+            <q-btn v-else-if="col.name === 'actions' && props.row.startDate && canEditSlot(props.row)" flat dense round
+              size="sm" icon="edit" color="copper-grey-500" @click.stop="openSlotEdition(props.row)" />
             <q-chip v-else-if="col.name === 'status'" dense :class="getSlotStatusClass(props.row)">
               {{ col.value }}
             </q-chip>
@@ -65,7 +65,8 @@
             <q-td :colspan="columns.length - 1" class="attendance-detail-cell">
               <slot-attendance-detail :course-slot="props.row" :is-single-course="isSingleCourse"
                 :attendances="attendances" :trainees="trainees" :is-upcoming="isUpcoming(props.row)"
-                :disable="disableCheckbox" :can-update="canUpdateAttendances"
+                :disable="disableCheckbox || isOtherTrainerSlot(props.row)"
+                :can-update="canUpdateAttendances && !isOtherTrainerSlot(props.row)"
                 @update-attendance="updateAttendance" @update-slot-attendance="updateSlotAttendance"
                 @add-unsubscribed-trainee="addUnsubscribedTrainee" />
             </q-td>
@@ -74,7 +75,7 @@
       </ni-expanding-table>
       <a v-if="hiddenSlotsCount" class="link cursor-pointer text-12 q-mt-sm inline-block"
         @click="showAllSlots = !showAllSlots">
-        {{ showAllSlots ? 'Masquer les créneaux passés émargés' : 'Afficher tous les créneaux' }}
+        {{ showAllSlots ? 'Masquer les créneaux passés et régularisés' : 'Afficher tous les créneaux' }}
       </a>
     </template>
   </q-card>
@@ -93,6 +94,7 @@ import {
   PARTIALLY_SIGNED,
   SIGNED,
   SLOT_ATTENDANCE_STATUS,
+  SLOT_STATUSES_TO_REGULARIZE,
 } from '@data/constants';
 import CompaniDate from '@helpers/dates/companiDates';
 import CompaniDuration from '@helpers/dates/companiDurations';
@@ -126,10 +128,11 @@ export default {
     canUpdateAttendances: { type: Boolean, default: false },
     canEdit: { type: Boolean, default: false },
     canCreateSlot: { type: Boolean, default: false },
+    loggedTrainerId: { type: String, default: '' },
   },
   emits: ['add-slots', 'open-slot-edition', 'update-attendance', 'update-slot-attendance', 'add-unsubscribed-trainee'],
   setup (props, { emit }) {
-    const { step, slots, course, attendances, slotInAttendanceSheet } = toRefs(props);
+    const { step, slots, course, attendances, slotInAttendanceSheet, canEdit, loggedTrainerId } = toRefs(props);
 
     const { isClientInterface, isVendorInterface, isSingleCourse } = useCourses(course);
 
@@ -171,6 +174,14 @@ export default {
 
     const slotInfosById = computed(() => Object.fromEntries(slots.value.map(slot => [slot._id, getSlotInfos(slot)])));
 
+    const isOtherTrainerSlot = slot => !!loggedTrainerId.value && !!get(slot, 'trainers.length') &&
+      !slot.trainers.some(trainer => trainer._id === loggedTrainerId.value);
+
+    const canEditSlot = slot => canEdit.value && !isOtherTrainerSlot(slot);
+
+    const isOtherTrainerSlotToRegularize = slot => isOtherTrainerSlot(slot) &&
+      SLOT_STATUSES_TO_REGULARIZE.includes(slotInfosById.value[slot._id].status);
+
     const getSlotStatusLabel = (slot) => {
       const { status, attendancesCount, concernedCount, missingCount } = slotInfosById.value[slot._id];
       const { label } = SLOT_ATTENDANCE_STATUS[status];
@@ -184,7 +195,9 @@ export default {
     const getSlotStatusClass = slot => SLOT_ATTENDANCE_STATUS[slotInfosById.value[slot._id].status].class;
 
     const stepSummary = computed(() => {
-      const statuses = Object.values(slotInfosById.value).map(infos => infos.status);
+      const statuses = slots.value
+        .filter(slot => !isOtherTrainerSlotToRegularize(slot))
+        .map(slot => slotInfosById.value[slot._id].status);
       const { toPlan, upcoming, toRegularize, signed } = getStepSlotsSummary(statuses);
       const signedSlots = slots.value.filter(slot => slotInfosById.value[slot._id].status === SIGNED);
       const signedDuration = getStepSignedDuration(signedSlots, course.value);
@@ -246,7 +259,8 @@ export default {
     const getInitialExpandedSlotIds = () => {
       const nextUpcomingSlot = sortedSlots.value.findLast(slot => slotInfosById.value[slot._id].status === UPCOMING);
       const slotsToSign = sortedSlots.value
-        .filter(slot => [NOT_SIGNED, PARTIALLY_SIGNED].includes(slotInfosById.value[slot._id].status));
+        .filter(slot => [NOT_SIGNED, PARTIALLY_SIGNED].includes(slotInfosById.value[slot._id].status) &&
+          !isOtherTrainerSlot(slot));
 
       return [...(nextUpcomingSlot ? [nextUpcomingSlot._id] : []), ...slotsToSign.map(slot => slot._id)];
     };
@@ -269,6 +283,7 @@ export default {
 
     const isDefaultVisible = (slot, index) => {
       if (!slot.startDate) return index === 0;
+      if (isOtherTrainerSlotToRegularize(slot)) return false;
       if (!isSingleCourse.value) return true;
 
       return slotInfosById.value[slot._id].status !== SIGNED;
@@ -305,6 +320,8 @@ export default {
       // Methods
       updateExpandedSlotIds,
       isUpcoming,
+      isOtherTrainerSlot,
+      canEditSlot,
       getSlotStatusClass,
       getStepTypeLabel,
       addSlots,
