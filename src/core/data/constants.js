@@ -519,7 +519,11 @@ export const SLOT_ATTENDANCE_STATUS = {
   [UPCOMING]: { label: 'À venir', class: 'bg-copper-100 text-copper-500' },
   [NOT_SIGNED]: { label: 'Non émargé', class: 'bg-orange-500 text-white' },
   [PARTIALLY_SIGNED]: { label: 'Partiellement émargé', class: 'bg-yellow-200 text-copper-grey-700' },
-  [SIGNED_WITHOUT_SHEET]: { label: 'Émargé · sans feuille', class: 'bg-yellow-200 text-copper-grey-700' },
+  [SIGNED_WITHOUT_SHEET]: {
+    label: 'Émargé · sans feuille d\'émargement',
+    class: 'bg-yellow-200 text-copper-grey-700',
+    tooltip: 'L\'intervenant.e doit faire la demande d\'émargement depuis l\'application mobile.',
+  },
   [AWAITING_SIGNATURE]: { label: 'En attente de signature', class: 'bg-yellow-200 text-copper-grey-700' },
   [SIGNED]: { label: 'Émargé', class: 'bg-green-100 text-copper-grey-800' },
 };

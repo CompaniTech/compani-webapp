@@ -51,6 +51,7 @@
                     round size="sm" icon="edit" color="copper-grey-500" @click.stop="openSlotEdition(props.row)" />
                   <q-chip v-else-if="col.name === 'status'" dense :class="getSlotStatusClass(props.row)">
                     {{ col.value }}
+                    <q-tooltip v-if="getSlotStatusTooltip(props.row)">{{ getSlotStatusTooltip(props.row) }}</q-tooltip>
                   </q-chip>
                   <div v-else-if="col.name === 'trainers' || (col.name === 'trainees' && props.row.trainees)"
                     class="ellipsis ellipsis-cell">
@@ -75,7 +76,6 @@
               </template>
               <template v-if="section.hiddenSlotsCount" #bottom-row>
                 <q-tr class="cursor-pointer"
-                  :class="section.title ? 'bg-copper-grey-200' : 'bg-copper-grey-100'"
                   @click="showAllSlots[section.key] = !showAllSlots[section.key]">
                   <q-td :colspan="columns.length" class="text-center text-copper-grey-600">
                     <q-icon :name="showAllSlots[section.key] ? 'expand_less' : 'expand_more'" size="sm" />
@@ -208,6 +208,8 @@ export default {
 
     const getSlotStatusClass = slot => SLOT_ATTENDANCE_STATUS[slotInfosById.value[slot._id].status].class;
 
+    const getSlotStatusTooltip = slot => SLOT_ATTENDANCE_STATUS[slotInfosById.value[slot._id].status].tooltip;
+
     const stepSummary = computed(() => {
       const statuses = slots.value
         .filter(slot => !isOtherTrainerSlotToRegularize(slot))
@@ -270,14 +272,10 @@ export default {
       return CompaniDate(b.startDate).isAfter(a.startDate) ? 1 : -1;
     }));
 
-    const getInitialExpandedSlotIds = () => {
-      const nextUpcomingSlot = sortedSlots.value.findLast(slot => slotInfosById.value[slot._id].status === UPCOMING);
-      const slotsToSign = sortedSlots.value
-        .filter(slot => [NOT_SIGNED, PARTIALLY_SIGNED].includes(slotInfosById.value[slot._id].status) &&
-          !isOtherTrainerSlot(slot));
-
-      return [...(nextUpcomingSlot ? [nextUpcomingSlot._id] : []), ...slotsToSign.map(slot => slot._id)];
-    };
+    const getInitialExpandedSlotIds = () => sortedSlots.value
+      .filter(slot => [NOT_SIGNED, PARTIALLY_SIGNED].includes(slotInfosById.value[slot._id].status) &&
+        !isOtherTrainerSlot(slot))
+      .map(slot => slot._id);
 
     const expandedSlotIds = ref(getInitialExpandedSlotIds());
 
@@ -389,6 +387,7 @@ export default {
       isOtherTrainerSlot,
       canEditSlot,
       getSlotStatusClass,
+      getSlotStatusTooltip,
       addSlots,
       openSlotEdition,
       updateAttendance,
