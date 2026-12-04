@@ -112,7 +112,7 @@ import {
 } from '@data/constants';
 import CompaniDate from '@helpers/dates/companiDates';
 import CompaniDuration from '@helpers/dates/companiDurations';
-import { formatIntervalHourly, getISODuration } from '@helpers/dates/utils';
+import { formatIntervalHourly, getISODuration, getSlotDurationMultiplier } from '@helpers/dates/utils';
 import { formatIdentity, formatQuantity } from '@helpers/utils';
 import {
   getSlotAttendanceInfos,
@@ -178,6 +178,13 @@ export default {
       if (step.value.type !== ON_SITE) return 'Visio';
 
       return get(slot, 'address.fullAddress') || 'Adresse non renseignée';
+    };
+
+    const getSlotDuration = (slot) => {
+      const duration = CompaniDuration(getISODuration(slot)).format(SHORT_DURATION_H_MM);
+      const multiplier = getSlotDurationMultiplier({ ...slot, step: step.value });
+
+      return multiplier > 1 ? `${duration} (x${multiplier})` : duration;
     };
 
     const getSlotInfos = slot => getSlotAttendanceInfos(
@@ -255,7 +262,7 @@ export default {
         name: 'duration',
         label: 'Durée',
         align: 'left',
-        field: row => (row.startDate ? CompaniDuration(getISODuration(row)).format(SHORT_DURATION_H_MM) : ''),
+        field: row => (row.startDate ? getSlotDuration(row) : ''),
       },
       {
         name: 'status',
