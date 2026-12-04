@@ -55,9 +55,10 @@
           </div>
         </q-slide-transition>
       </q-card>
-      <ni-secondary-button v-if="subProgram.status === PUBLISHED && !subProgram.isStrictlyELearning"
-        class="q-mb-md" label="Ajouter un parcours type" :disable="!!subProgram.archivedAt || !!subProgram.studyTrack"
-        @click="openStudyTrackCreationModal(subProgram)" />
+      <div v-if="subProgram.status === PUBLISHED && !subProgram.isStrictlyELearning" class="row q-mb-md">
+        <ni-secondary-button :label="subProgram.studyTrack ? 'Visualiser le parcours type' : 'Ajouter un parcours type'"
+          :disable="!subProgram.studyTrack && !!subProgram.archivedAt" @click="openModal(subProgram)" />
+      </div>
       <q-checkbox :model-value="!!program.subPrograms[index].subjectToVat"
         label="La TVA s'applique à ce sous-programme" :disable="!!subProgram.archivedAt"
         @update:model-value="updateSubProgramSubjectToVat(index, $event)" />
@@ -198,9 +199,17 @@
     <hourly-payment-plan-list-modal v-model="hourlyPaymentPlanListModal" :sub-program="selectedSubProgramForHourlyPlan"
       @edit="openHourlyPaymentPlanEditionModal" @delete="deleteHourlyPaymentPlan" />
 
-    <study-track-creation-modal v-model="studyTrackCreationModal" v-model:study-track="newStudyTrack"
+    <study-track-edition-modal v-model="studyTrackCreationModal" v-model:study-track="newStudyTrack"
       :validations="studyTrackValidations.newStudyTrack" :loading="modalLoading"
       @hide="resetStudyTrackCreationModal" @submit="createStudyTrack" />
+
+    <study-track-edition-modal :model-value="studyTrackEditionModal" v-model:study-track="editedStudyTrack"
+      :type="EDITION" :validations="studyTrackValidations.editedStudyTrack" :loading="modalLoading"
+      :reference="studyTrackReference" @update:model-value="confirmStudyTrackEditionClose"
+      @hide="resetStudyTrackEditionModal" @submit="editStudyTrack" />
+
+    <study-track-visualisation-modal v-model="studyTrackVisualisationModal" :study-track="editedStudyTrack"
+      :disable-edition="isEditionDisabled" @edit="openStudyTrackEditionModal" />
   </div>
 </template>
 
@@ -236,6 +245,7 @@ import {
   ARCHIVED_SUBPROGRAMS,
   UNARCHIVED_SUBPROGRAMS,
   SUBPROGRAM_STATUS_OPTIONS,
+  EDITION,
 } from '@data/constants';
 import { getStepTypeLabel, getStepTypeIcon } from '@helpers/courses';
 import { formatQuantity, getLastVersion } from '@helpers/utils';
@@ -251,7 +261,8 @@ import PaymentPlanEditionModal from 'src/modules/vendor/components/programs/Paym
 import PaymentPlanListModal from 'src/modules/vendor/components/programs/PaymentPlanListModal';
 import HourlyPaymentPlanModal from 'src/modules/vendor/components/programs/HourlyPaymentPlanModal';
 import HourlyPaymentPlanListModal from 'src/modules/vendor/components/programs/HourlyPaymentPlanListModal';
-import StudyTrackCreationModal from 'src/modules/vendor/components/programs/StudyTrackCreationModal';
+import StudyTrackEditionModal from 'src/modules/vendor/components/programs/StudyTrackEditionModal';
+import StudyTrackVisualisationModal from 'src/modules/vendor/components/programs/StudyTrackVisualisationModal';
 import StepAdditionModal from 'src/modules/vendor/components/programs/StepAdditionModal';
 import StepEditionModal from 'src/modules/vendor/components/programs/StepEditionModal';
 import ActivityCreationModal from 'src/modules/vendor/components/programs/ActivityCreationModal';
@@ -268,7 +279,7 @@ import { useActivityReuseModal } from 'src/modules/vendor/composables/ActivityRe
 import { useValidateUnlockingStepModal } from 'src/modules/vendor/composables/ValidateUnlockingStepModal';
 import { usePaymentPlan } from 'src/modules/vendor/composables/PaymentPlan';
 import { useHourlyPaymentPlan } from 'src/modules/vendor/composables/HourlyPaymentPlan';
-import { useStudyTrackCreation } from 'src/modules/vendor/composables/StudyTrackCreation';
+import { useStudyTrackEdition } from 'src/modules/vendor/composables/StudyTrackEdition';
 
 export default {
   name: 'ProfileContent',
@@ -297,7 +308,8 @@ export default {
     'payment-plan-list-modal': PaymentPlanListModal,
     'hourly-payment-plan-modal': HourlyPaymentPlanModal,
     'hourly-payment-plan-list-modal': HourlyPaymentPlanListModal,
-    'study-track-creation-modal': StudyTrackCreationModal,
+    'study-track-edition-modal': StudyTrackEditionModal,
+    'study-track-visualisation-modal': StudyTrackVisualisationModal,
   },
   setup (props) {
     const { profileId } = toRefs(props);
@@ -427,12 +439,28 @@ export default {
 
     const {
       studyTrackCreationModal,
+      studyTrackEditionModal,
+      studyTrackVisualisationModal,
       newStudyTrack,
+      editedStudyTrack,
+      reference: studyTrackReference,
+      isEditionDisabled,
       v$: studyTrackValidations,
       openStudyTrackCreationModal,
       resetStudyTrackCreationModal,
       createStudyTrack,
-    } = useStudyTrackCreation(modalLoading, refreshProgram);
+      openStudyTrackEditionModal,
+      confirmStudyTrackEditionClose,
+      resetStudyTrackEditionModal,
+      editStudyTrack,
+      openStudyTrackVisualisationModal,
+    } = useStudyTrackEdition(modalLoading, refreshProgram);
+
+    const openModal = subProgram => (
+      subProgram.studyTrack
+        ? openStudyTrackVisualisationModal(subProgram)
+        : openStudyTrackCreationModal(subProgram)
+    );
 
     const hasConsistentRoles = (prices) => {
       const pricesByStep = groupBy(prices, 'step');
@@ -801,6 +829,7 @@ export default {
     return {
       // Data
       PUBLISHED,
+      EDITION,
       PUBLISHED_DOT_ACTIVE,
       PUBLISHED_DOT_WARNING,
       E_LEARNING,
@@ -918,11 +947,21 @@ export default {
       editHourlyPaymentPlan,
       deleteHourlyPaymentPlan,
       studyTrackCreationModal,
+      studyTrackEditionModal,
+      studyTrackVisualisationModal,
       newStudyTrack,
+      editedStudyTrack,
+      studyTrackReference,
+      isEditionDisabled,
       studyTrackValidations,
-      openStudyTrackCreationModal,
       resetStudyTrackCreationModal,
       createStudyTrack,
+      openModal,
+      openStudyTrackEditionModal,
+      confirmStudyTrackEditionClose,
+      resetStudyTrackEditionModal,
+      editStudyTrack,
+      openStudyTrackVisualisationModal,
       openPaymentPlanAdditionModal,
       resetPaymentPlanAdditionModal,
       openPaymentPlanListModal,

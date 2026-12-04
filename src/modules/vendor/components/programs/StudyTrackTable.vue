@@ -6,7 +6,7 @@
         <q-input dense outlined type="number" min="1" :max="MAX_STUDY_TRACK_MONTHS" hide-bottom-space no-error-icon
           class="months-input" input-class="text-center text-weight-bold" :model-value="studyTrack.monthsCount"
           :error="validations.monthsCount.$error" @update:model-value="updateMonthsCount" @blur="applyMonthsCount"
-          @keyup.enter="applyMonthsCount" />
+          @keyup.enter="applyMonthsCount" :disable="visualMode" />
         <span class="q-ml-sm">mois</span>
       </label>
       <span>Total <span class="total-hours">{{ formatHours(totalHours) }} h</span></span>
@@ -41,7 +41,7 @@
             <th scope="row" class="row-head" :class="{ 'modified-row-head': areTargetsModified(row) }">
               <div class="row items-center no-wrap">
                 <span :class="{ 'text-secondary': hasRowError(row.durations) }">{{ row.name }}</span>
-                <q-btn v-if="row.targets" flat round dense size="xs" icon="add" class="q-ml-xs">
+                <q-btn v-if="row.targets && !visualMode" flat round dense size="xs" icon="add" class="q-ml-xs">
                   <q-tooltip>Ajouter les acteurs concernés par l’étape</q-tooltip>
                   <q-menu>
                     <div class="q-pa-sm">
@@ -52,7 +52,7 @@
                 </q-btn>
               </div>
               <div v-if="row.targets?.length" class="step-targets">
-                <q-chip v-for="target in row.targets" :key="target" dense removable
+                <q-chip v-for="target in row.targets" :key="target" dense :removable="!visualMode"
                   @remove="updateStepTargets(row.targets.filter(t => t !== target), rowIndex)">
                   {{ getTargetLabel(target) }}
                 </q-chip>
@@ -62,7 +62,7 @@
             <td v-for="(duration, monthIndex) in row.durations" :key="monthIndex">
               <q-input dense outlined type="number" min="0" step="0.5" placeholder="–" input-class="text-center"
                 hide-bottom-space no-error-icon class="duration-input" :model-value="getDisplayedDuration(duration)"
-                :class="{ 'modified-cell': isCellModified(row, monthIndex) }"
+                :disable="visualMode" :class="{ 'modified-cell': isCellModified(row, monthIndex) }"
                 @update:model-value="updateDuration($event, rowIndex, monthIndex)"
                 @blur="roundDuration(rowIndex, monthIndex)" />
             </td>
@@ -95,24 +95,34 @@
 
     <div class="row items-center justify-between q-mt-lg q-mb-lg">
       <p class="text-weight-bold q-mb-none">Jalons</p>
-      <ni-secondary-button label="Ajouter un jalon" icon="add" @click="addMilestone" />
+      <ni-secondary-button v-if="!visualMode" label="Ajouter un jalon" icon="add" @click="addMilestone" />
     </div>
-    <div v-for="(milestone, index) in studyTrack.milestones" :key="index" class="milestone-grid milestone-row"
-      :class="{ 'modified-milestone': isMilestoneModified(milestone) }">
-      <ni-select in-modal caption="Mois" required-field :model-value="milestone.month" :options="monthOptions"
-        :error="milestoneErrors[index].month" :error-message="REQUIRED_LABEL"
-        @update:model-value="updateMilestone($event, index, 'month')" />
-      <ni-input in-modal caption="Libellé" required-field :model-value="milestone.label"
-        :error="!!milestoneErrors[index].label" :error-message="milestoneErrors[index].label"
-        @update:model-value="updateMilestone($event.trim(), index, 'label')" />
-      <ni-select in-modal multiple caption="Acteurs concernés" required-field :model-value="milestone.targets"
-        :options="MILESTONE_TARGET_OPTIONS" :error="milestoneErrors[index].targets" :error-message="REQUIRED_LABEL"
-        :blur-on-selection="false" @update:model-value="updateMilestone($event, index, 'targets')" />
-      <div>
-        <p class="input-caption">&nbsp;</p>
-        <ni-button class="milestone-delete" icon="close" @click="removeMilestone(index)" />
+    <template v-for="(milestone, index) in studyTrack.milestones" :key="index">
+      <div v-if="visualMode" class="milestone-view">
+        <span class="milestone-month">M{{ milestone.month + 1 }}</span>
+        <span class="milestone-label">{{ milestone.label }}</span>
+        <span class="milestone-targets">
+          <q-chip v-for="target in milestone.targets" :key="target" dense>{{ getTargetLabel(target) }}</q-chip>
+        </span>
       </div>
-    </div>
+      <div v-else class="milestone-grid milestone-row"
+        :class="{ 'modified-milestone': isMilestoneModified(milestone) }">
+        <ni-select in-modal caption="Mois" required-field :model-value="milestone.month" :options="monthOptions"
+          :error="milestoneErrors[index].month" :error-message="REQUIRED_LABEL"
+          @update:model-value="updateMilestone($event, index, 'month')" />
+        <ni-input in-modal caption="Libellé" required-field :model-value="milestone.label"
+          :error="!!milestoneErrors[index].label" :error-message="milestoneErrors[index].label"
+          @update:model-value="updateMilestone($event.trim(), index, 'label')" />
+        <ni-select in-modal multiple caption="Acteurs concernés" required-field :model-value="milestone.targets"
+          :options="MILESTONE_TARGET_OPTIONS" :error="milestoneErrors[index].targets"
+          :error-message="REQUIRED_LABEL" :blur-on-selection="false"
+          @update:model-value="updateMilestone($event, index, 'targets')" />
+        <div>
+          <p class="input-caption">&nbsp;</p>
+          <ni-button class="milestone-delete" icon="close" @click="removeMilestone(index)" />
+        </div>
+      </div>
+    </template>
   </div>
 </template>
 
@@ -131,10 +141,11 @@ import SecondaryButton from '@components/SecondaryButton';
 export default {
   name: 'StudyTrackTable',
   props: {
-    studyTrack: { type: Object, default: () => ({ subProgram: { steps: [] }, detailsPerStep: [], milestones: [] }) },
+    studyTrack: { type: Object, default: () => ({ detailsPerStep: [], milestones: [] }) },
     reference: { type: Object, default: null },
     validations: { type: Object, default: () => ({}) },
     showErrors: { type: Boolean, default: false },
+    visualMode: { type: Boolean, default: false },
   },
   components: {
     'ni-input': Input,
@@ -173,11 +184,9 @@ export default {
       month: showErrors.value && m.month === null,
     })));
 
-    const getStepName = stepId => (studyTrack.value.subProgram.steps || []).find(s => s._id === stepId)?.name || '';
-
     const rows = computed(() => [
       ...(studyTrack.value.detailsPerStep || [])
-        .map(d => ({ key: d.step, name: getStepName(d.step), durations: d.durations, targets: d.targets })),
+        .map(d => ({ key: d.step, name: d.name, durations: d.durations, targets: d.targets })),
       ...studyTrack.value.eLearningDurations
         ? [{ key: 'e_learning', name: 'E-learning', durations: studyTrack.value.eLearningDurations, isELearning: true }]
         : [],
@@ -475,12 +484,16 @@ $row-head-width: 260px
   &.q-field--error.q-field--focused
     :deep(.q-field__control:after)
       border-color: $primary
+  :deep(input:disabled)
+    caret-color: transparent
 .duration-input
   display: flex
   width: 64px
   margin: 0 auto
   :deep(input:focus::placeholder)
     color: transparent
+  :deep(input:disabled)
+    caret-color: transparent
 .milestone-flag
   display: inline-block
   min-width: 20px
@@ -498,6 +511,32 @@ $row-head-width: 260px
   align-items: start
 .milestone-delete
   height: 40px
+.milestone-view
+  display: flex
+  align-items: center
+  gap: 12px
+  padding: 8px 0
+  border-bottom: 1px solid $copper-grey-200
+  &:last-child
+    margin-bottom: 24px
+  :deep(.q-chip)
+    min-height: 22px
+    margin: 2px 4px 2px 0
+    font-size: 14px
+    font-weight: bold
+    color: $copper-500
+    background-color: $light-blue
+.milestone-month
+  min-width: 40px
+  padding: 2px 8px
+  border-radius: 15px
+  background-color: $orange-500
+  color: white
+  font-size: 14px
+  font-weight: bold
+  text-align: center
+.milestone-label
+  font-weight: bold
 .milestone-row
   margin-bottom: 8px
   &:last-child
