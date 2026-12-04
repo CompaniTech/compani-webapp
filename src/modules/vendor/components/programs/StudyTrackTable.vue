@@ -3,8 +3,9 @@
     <div class="summary-bar">
       <label class="row items-center no-wrap">
         <span class="q-mr-sm">Durée du parcours</span>
-        <q-input dense outlined type="number" min="1" :max="MAX_STUDY_TRACK_MONTHS" hide-bottom-space no-error-icon
-          class="months-input" input-class="text-center text-weight-bold" :model-value="studyTrack.monthsCount"
+        <q-input dense outlined type="number" :min="minMonthsCount" :max="MAX_STUDY_TRACK_MONTHS"
+          hide-bottom-space no-error-icon class="months-input" input-class="text-center text-weight-bold"
+          :model-value="studyTrack.monthsCount"
           :error="validations.monthsCount.$error" @update:model-value="updateMonthsCount" @blur="applyMonthsCount"
           @keyup.enter="applyMonthsCount" :disable="visualMode" />
         <span class="q-ml-sm">mois</span>
@@ -17,7 +18,7 @@
       </span>
       <template v-if="reference">
         <span>Parcours type <b>{{ formatHours(referenceTotalHours) }} h</b></span>
-        <span v-if="!modifications.length" class="modification-pill conform">Conforme au parcours type</span>
+        <span v-if="!modifications.length" class="modification-pill conform">Conforme au parcours initial</span>
         <span v-for="modification in modifications" :key="modification" class="modification-pill modified">
           {{ modification }}
         </span>
@@ -62,7 +63,8 @@
             <td v-for="(duration, monthIndex) in row.durations" :key="monthIndex">
               <q-input dense outlined type="number" min="0" step="0.5" placeholder="–" input-class="text-center"
                 hide-bottom-space no-error-icon class="duration-input" :model-value="getDisplayedDuration(duration)"
-                :disable="visualMode" :class="{ 'modified-cell': isCellModified(row, monthIndex) }"
+                :disable="visualMode || isPastMonth(monthIndex)"
+                :class="{ 'modified-cell': isCellModified(row, monthIndex) }"
                 @update:model-value="updateDuration($event, rowIndex, monthIndex)"
                 @blur="roundDuration(rowIndex, monthIndex)" />
             </td>
@@ -108,18 +110,21 @@
       <div v-else class="milestone-grid milestone-row"
         :class="{ 'modified-milestone': isMilestoneModified(milestone) }">
         <ni-select in-modal caption="Mois" required-field :model-value="milestone.month" :options="monthOptions"
-          :error="milestoneErrors[index].month" :error-message="REQUIRED_LABEL"
+          :disable="isMilestoneLocked(milestone)" :error="milestoneErrors[index].month" :error-message="REQUIRED_LABEL"
           @update:model-value="updateMilestone($event, index, 'month')" />
         <ni-input in-modal caption="Libellé" required-field :model-value="milestone.label"
-          :error="!!milestoneErrors[index].label" :error-message="milestoneErrors[index].label"
+          :disable="isMilestoneLocked(milestone)" :error="!!milestoneErrors[index].label"
+          :error-message="milestoneErrors[index].label"
           @update:model-value="updateMilestone($event.trim(), index, 'label')" />
         <ni-select in-modal multiple caption="Acteurs concernés" required-field :model-value="milestone.targets"
-          :options="MILESTONE_TARGET_OPTIONS" :error="milestoneErrors[index].targets"
+          :options="MILESTONE_TARGET_OPTIONS" :disable="isMilestoneLocked(milestone)"
+          :error="milestoneErrors[index].targets"
           :error-message="REQUIRED_LABEL" :blur-on-selection="false"
           @update:model-value="updateMilestone($event, index, 'targets')" />
         <div>
           <p class="input-caption">&nbsp;</p>
-          <ni-button class="milestone-delete" icon="close" @click="removeMilestone(index)" />
+          <ni-button class="milestone-delete" icon="close" :disable="isMilestoneLocked(milestone)"
+            @click="removeMilestone(index)" />
         </div>
       </div>
     </template>
@@ -146,6 +151,7 @@ export default {
     validations: { type: Object, default: () => ({}) },
     showErrors: { type: Boolean, default: false },
     visualMode: { type: Boolean, default: false },
+    effectiveMonth: { type: Number, default: null },
   },
   components: {
     'ni-input': Input,
@@ -156,7 +162,13 @@ export default {
   },
   emits: ['update:study-track'],
   setup (props, { emit }) {
-    const { studyTrack, reference, validations, showErrors } = toRefs(props);
+    const { studyTrack, reference, validations, showErrors, effectiveMonth } = toRefs(props);
+
+    const minMonthsCount = computed(() => effectiveMonth.value || 1);
+
+    const isPastMonth = monthIndex => !!effectiveMonth.value && monthIndex <= effectiveMonth.value - 2;
+
+    const isMilestoneLocked = milestone => milestone.month !== null && isPastMonth(milestone.month);
 
     const columnsCount = computed(() => {
       if (studyTrack.value.detailsPerStep?.length) return studyTrack.value.detailsPerStep[0].durations.length;
@@ -167,9 +179,12 @@ export default {
     const monthOptions = computed(() => Array.from({ length: columnsCount.value }, (_, i) => ({
       label: `M${i + 1}`,
       value: i,
+      disable: isPastMonth(i),
     })));
 
-    const monthsCountError = `La durée du parcours doit être un nombre entier entre 1 et ${MAX_STUDY_TRACK_MONTHS}`;
+    const monthsCountError = computed(() => (
+      `La durée du parcours doit être un nombre entier entre ${minMonthsCount.value} et ${MAX_STUDY_TRACK_MONTHS}`
+    ));
 
     const getLabelError = (milestone, milestones) => {
       if (!milestone.label.trim()) return REQUIRED_LABEL;
@@ -307,8 +322,13 @@ export default {
 
     const applyMonthsCount = () => {
       validations.value.monthsCount.$touch();
-      const count = Number(studyTrack.value.monthsCount);
-      if (validations.value.monthsCount.$invalid || count === columnsCount.value) return;
+      if (validations.value.monthsCount.$invalid) return;
+
+      const count = Math.max(Number(studyTrack.value.monthsCount), minMonthsCount.value);
+      if (count === columnsCount.value) {
+        if (Number(studyTrack.value.monthsCount) !== count) updateStudyTrack({ monthsCount: count });
+        return;
+      }
 
       const resize = durations => (
         count > durations.length
@@ -317,6 +337,7 @@ export default {
       );
 
       updateStudyTrack({
+        monthsCount: count,
         detailsPerStep: studyTrack.value.detailsPerStep.map(d => ({ ...d, durations: resize(d.durations) })),
         ...studyTrack.value.eLearningDurations && { eLearningDurations: resize(studyTrack.value.eLearningDurations) },
         milestones: studyTrack.value.milestones
@@ -372,6 +393,7 @@ export default {
       // Computed
       columnsCount,
       monthOptions,
+      minMonthsCount,
       monthsCountError,
       milestoneErrors,
       rows,
@@ -387,6 +409,8 @@ export default {
       hasHoursError,
       hasEmptyRowError,
       // Methods
+      isPastMonth,
+      isMilestoneLocked,
       hasRowError,
       sumHours,
       formatHours,
