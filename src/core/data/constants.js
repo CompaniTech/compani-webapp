@@ -505,3 +505,31 @@ export const TRAINER_PAYMENT_STATUS_OPTIONS = [
   { label: 'Fichier XML associé', value: XML_GENERATED },
   { label: 'Réglé', value: PAID },
 ];
+
+// SLOT ATTENDANCE STATUS
+export const TO_PLAN = 'to_plan';
+export const UPCOMING = 'upcoming';
+export const NOT_SIGNED = 'not_signed';
+export const PARTIALLY_SIGNED = 'partially_signed';
+export const SIGNED_WITHOUT_SHEET = 'signed_without_sheet';
+export const AWAITING_SIGNATURE = 'awaiting_signature';
+export const SIGNED = 'signed';
+export const SLOT_ATTENDANCE_STATUS = {
+  [TO_PLAN]: { label: 'À programmer', class: 'bg-copper-grey-100 text-copper-grey-700' },
+  [UPCOMING]: { label: 'À venir', class: 'bg-copper-100 text-copper-500' },
+  [NOT_SIGNED]: { label: 'Non émargé', class: 'bg-orange-500 text-white' },
+  [PARTIALLY_SIGNED]: { label: 'Partiellement émargé', class: 'bg-yellow-200 text-copper-grey-700' },
+  [SIGNED_WITHOUT_SHEET]: {
+    label: 'Émargé · sans feuille d\'émargement',
+    class: 'bg-yellow-200 text-copper-grey-700',
+    tooltip: 'L\'intervenant.e doit faire la demande d\'émargement depuis l\'application mobile.',
+  },
+  [AWAITING_SIGNATURE]: { label: 'En attente de signature', class: 'bg-yellow-200 text-copper-grey-700' },
+  [SIGNED]: { label: 'Émargé', class: 'bg-green-100 text-copper-grey-800' },
+};
+export const SLOT_STATUSES_TO_REGULARIZE = [NOT_SIGNED, PARTIALLY_SIGNED, SIGNED_WITHOUT_SHEET, AWAITING_SIGNATURE];
+export const SIGNED_SLOT_STATUSES = [SIGNED, SIGNED_WITHOUT_SHEET, AWAITING_SIGNATURE];
+
+// SLOTS TABLES
+export const SLOTS_TO_HANDLE_TABLE = 'slots_to_handle_table';
+export const OTHER_SLOTS_TABLE = 'other_slots_table';

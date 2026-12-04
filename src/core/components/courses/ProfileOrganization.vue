@@ -63,9 +63,6 @@
         </div>
       </div>
     </div>
-    <ni-slot-container :can-edit="canEditSlots" :loading="courseLoading" @refresh="refreshCourse"
-      :is-rof-or-vendor-admin="isRofOrVendorAdmin" @update="updateCourse('estimatedStartDate')"
-      v-model:estimated-start-date="tmpCourse.estimatedStartDate" />
     <ni-trainee-container :loading="courseLoading" @refresh="refreshTraineeTable" @update="updateCourse('maxTrainees')"
       :validations="v$.tmpCourse" :potential-trainees="potentialTrainees"
       v-model:max-trainees="tmpCourse.maxTrainees" />
@@ -194,7 +191,6 @@ import Courses from '@api/Courses';
 import TrainingContracts from '@api/TrainingContracts';
 import Input from '@components/form/Input';
 import Button from '@components/Button';
-import SlotContainer from '@components/courses/SlotContainer';
 import TraineeContainer from '@components/courses/TraineeContainer';
 import CourseInfoLink from '@components/courses/CourseInfoLink';
 import CourseHistoryFeed from '@components/courses/CourseHistoryFeed';
@@ -258,7 +254,6 @@ export default {
   },
   components: {
     'ni-input': Input,
-    'ni-slot-container': SlotContainer,
     'ni-trainee-container': TraineeContainer,
     'ni-course-info-link': CourseInfoLink,
     'ni-banner': Banner,
@@ -301,7 +296,7 @@ export default {
     const smsHistoriesModal = ref(false);
     const tmpInterlocutorId = ref('');
     const tmpTrainerRoles = ref([]);
-    const tmpCourse = ref({ misc: '', estimateStartDate: '', maxTrainees: 0, hasCertifyingTest: false });
+    const tmpCourse = ref({ misc: '', maxTrainees: 0, hasCertifyingTest: false });
     const operationsRepresentativeEditionModal = ref(false);
     const interlocutorModalLoading = ref(false);
     const interlocutorLabel = ref({ action: '', interlocutor: '' });
@@ -400,13 +395,7 @@ export default {
 
     const hasHoldingRole = computed(() => !!get(loggedUser.value, 'role.holding'));
 
-    const isCourseInter = computed(() => course.value.type === INTER_B2B);
-
     const isIntraHoldingCourse = computed(() => course.value.type === INTRA_HOLDING);
-
-    const singleCourse = computed(() => course.value.type === SINGLE);
-
-    const canEditSlots = computed(() => !(isClientInterface && (isCourseInter.value || singleCourse.value)));
 
     const isFinished = computed(() => {
       const slotsToCome = course.value.slots.filter(slot => CompaniDate().isBefore(slot.endDate));
@@ -502,7 +491,7 @@ export default {
     });
 
     watch(course, async (newValue, oldValue) => {
-      tmpCourse.value = pick(course.value, ['misc', 'estimatedStartDate', 'maxTrainees', 'hasCertifyingTest']);
+      tmpCourse.value = pick(course.value, ['misc', 'maxTrainees', 'hasCertifyingTest']);
 
       if (!oldValue) return;
 
@@ -1297,7 +1286,6 @@ export default {
       v$,
       isRofOrVendorAdmin,
       hasHoldingRole,
-      canEditSlots,
       filteredMessageTypeOptions,
       missingTraineesPhone,
       smsMissingInfo,
@@ -1312,7 +1300,6 @@ export default {
       isArchived,
       followUpMissingInfo,
       isClientInterface,
-      isCourseInter,
       isVendorInterface,
       isIntraHoldingCourse,
       isSingleCourse,

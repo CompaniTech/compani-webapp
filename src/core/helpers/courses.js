@@ -10,6 +10,18 @@ import {
   SELF_POSITIONNING,
   TRAINER_ROLE_OPTIONS,
   PRESENT,
+  MISSING,
+  SINGLE,
+  IN_PROGRESS,
+  TO_PLAN,
+  UPCOMING,
+  NOT_SIGNED,
+  PARTIALLY_SIGNED,
+  SIGNED_WITHOUT_SHEET,
+  AWAITING_SIGNATURE,
+  SIGNED,
+  SLOT_STATUSES_TO_REGULARIZE,
+  SIGNED_SLOT_STATUSES,
 } from '@data/constants';
 import get from 'lodash/get';
 import CompaniDate from '@helpers/dates/companiDates';
@@ -91,11 +103,38 @@ export const isCoursePriceExceeded = (prices, validatedBillsAmount, billsToValid
   return isGreaterThan(add(validatedBillsAmount, billsToValidateAmount), coursePrice);
 };
 
-export const getStepSignedDuration = (slots, attendances, course) => {
-  const presentSlotIds = attendances.filter(a => a.status === PRESENT).map(a => a.courseSlot);
-  const signedSlots = slots
-    .filter(s => s.startDate && presentSlotIds.includes(s._id))
-    .map(s => ({ ...s, step: course.subProgram.steps.find(step => step._id === s.step) }));
+const getSlotAttendanceStatus = (slot, attendancesCount, concernedCount, sheetStatus, course) => {
+  if (!slot.startDate) return TO_PLAN;
+  if (CompaniDate(slot.startDate).isAfter(CompaniDate())) return UPCOMING;
+  if (!attendancesCount) return NOT_SIGNED;
+  if (attendancesCount < concernedCount) return PARTIALLY_SIGNED;
+  if (course.type === SINGLE) {
+    if (sheetStatus === MISSING) return SIGNED_WITHOUT_SHEET;
+    if (sheetStatus === IN_PROGRESS) return AWAITING_SIGNATURE;
+  }
 
-  return getISOTotalDuration(signedSlots);
+  return SIGNED;
 };
+
+export const getSlotAttendanceInfos = (slot, attendances, slotInAttendanceSheet, course) => {
+  const concernedTraineeIds = slot.trainees || course.trainees.map(t => t._id);
+  const filledAttendances = attendances.filter(a => a.courseSlot === slot._id &&
+    [PRESENT, MISSING].includes(a.status) && concernedTraineeIds.includes(a.trainee));
+  const attendancesCount = filledAttendances.length;
+  const concernedCount = concernedTraineeIds.length;
+  const missingCount = filledAttendances.filter(a => a.status === MISSING).length;
+  const sheetStatus = slotInAttendanceSheet[slot._id];
+  const status = getSlotAttendanceStatus(slot, attendancesCount, concernedCount, sheetStatus, course);
+
+  return { status, attendancesCount, concernedCount, missingCount };
+};
+
+export const getStepSlotsSummary = statuses => ({
+  toPlan: statuses.filter(status => status === TO_PLAN).length,
+  upcoming: statuses.filter(status => status === UPCOMING).length,
+  toRegularize: statuses.filter(status => SLOT_STATUSES_TO_REGULARIZE.includes(status)).length,
+  signed: statuses.filter(status => SIGNED_SLOT_STATUSES.includes(status)).length,
+});
+
+export const getStepSignedDuration = (signedSlots, course) => getISOTotalDuration(signedSlots
+  .map(s => ({ ...s, step: course.subProgram.steps.find(step => step._id === s.step) })));
