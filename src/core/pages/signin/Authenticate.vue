@@ -89,6 +89,7 @@ export default {
       } catch (e) {
         console.error(e);
         if (get(e, 'response.status') === 401) return NotifyNegative('Identifiant ou mot de passe invalide');
+        if (get(e, 'response.status') === 429) return NotifyNegative(get(e, 'response.data.message'));
         NotifyNegative('Impossible de se connecter');
       }
     };
