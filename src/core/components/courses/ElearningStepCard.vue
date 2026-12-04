@@ -11,10 +11,12 @@
         <div class="col">{{ step.name }}</div>
         <ni-progress class="progress" :value="step.progress.eLearning" />
       </div>
-      <a v-if="finishedSteps.length" class="link cursor-pointer text-12 q-mt-sm inline-block"
+      <div v-if="finishedSteps.length"
+        class="bg-copper-grey-100 text-center text-copper-grey-600 cursor-pointer q-py-sm q-mt-sm"
         @click="showFinishedSteps = !showFinishedSteps">
-        {{ showFinishedSteps ? 'Masquer les modules terminés' : `Voir les modules terminés (${finishedSteps.length})` }}
-      </a>
+        <q-icon :name="showFinishedSteps ? 'expand_less' : 'expand_more'" size="sm" />
+        {{ toggleFinishedStepsLabel }}
+      </div>
     </template>
   </step-card>
 </template>
@@ -46,9 +48,16 @@ export default {
 
     const finishedSteps = computed(() => steps.value.filter(isFinished));
 
-    const displayedSteps = computed(() => (showFinishedSteps.value
-      ? steps.value
-      : steps.value.filter(step => !isFinished(step))));
+    const unfinishedSteps = computed(() => steps.value.filter(step => !isFinished(step)));
+
+    const displayedSteps = computed(() => [
+      ...unfinishedSteps.value,
+      ...(showFinishedSteps.value ? finishedSteps.value : []),
+    ]);
+
+    const toggleFinishedStepsLabel = computed(() => (showFinishedSteps.value
+      ? 'Masquer les modules terminés'
+      : `Afficher les modules terminés (${finishedSteps.value.length})`));
 
     return {
       // Data
@@ -58,6 +67,7 @@ export default {
       steps,
       finishedSteps,
       displayedSteps,
+      toggleFinishedStepsLabel,
       // Methods
       get,
     };
