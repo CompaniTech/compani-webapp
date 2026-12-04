@@ -21,9 +21,11 @@
           <p class="text-weight-bold">{{ contractStartDate }}</p>
           <div v-if="isRofOrVendorAdmin && course.studyTrack">
             <p class="input-caption">Parcours type</p>
-            <p class="text-weight-bold">{{ studyTrackName }}</p>
-            <ni-secondary-button label="Visualiser le parcours type" icon="visibility"
-              @click="openStudyTrackVisualisationModal(course)" />
+            <div class="row items-center">
+              <p class="text-weight-bold q-mb-none q-mr-md">{{ studyTrackName }}</p>
+              <ni-secondary-button label="Visualiser le parcours type" icon="visibility"
+                @click="openStudyTrackVisualisationModal(course)" />
+            </div>
           </div>
         </div>
         <div v-else>

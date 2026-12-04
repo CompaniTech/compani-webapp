@@ -166,7 +166,7 @@ export default {
 
     const minMonthsCount = computed(() => effectiveMonth.value || 1);
 
-    const isPastMonth = monthIndex => !!effectiveMonth.value && monthIndex <= effectiveMonth.value - 1;
+    const isPastMonth = monthIndex => !!effectiveMonth.value && monthIndex <= effectiveMonth.value - 2;
 
     const isMilestoneLocked = milestone => milestone.month !== null && isPastMonth(milestone.month);
 
