@@ -12,7 +12,8 @@
         class="text-italic text-copper-grey-500 q-mt-md">
         Vous n'avez aucune action à faire sur les créneaux passés pour cette étape.
       </div>
-      <ni-expanding-table v-if="displayedSlots.length" :data="displayedSlots" :columns="columns" hide-bottom
+      <ni-expanding-table v-if="displayedSlots.length" :data="displayedSlots" :columns="columns"
+        v-model:pagination="pagination" :rows-per-page="[10, 20, 50, 100]" :hide-bottom="false"
         table-class="q-mt-md" :expanded="expandedSlotIds" @update:expanded="updateExpandedSlotIds">
         <template #header="{ props }">
           <q-tr :props="props">
@@ -128,6 +129,7 @@ export default {
     const { isClientInterface, isVendorInterface, isSingleCourse } = useCourses(course);
 
     const showAllSlots = ref(false);
+    const pagination = ref({ page: 1, rowsPerPage: 10 });
 
     const getSlotTrainersName = (slot) => {
       if (get(slot, 'trainers.length')) return slot.trainers.map(t => formatIdentity(t.identity, 'Fl')).join(', ');
@@ -298,6 +300,7 @@ export default {
       isVendorInterface,
       isSingleCourse,
       showAllSlots,
+      pagination,
       expandedSlotIds,
       columns,
       ON_SITE,
