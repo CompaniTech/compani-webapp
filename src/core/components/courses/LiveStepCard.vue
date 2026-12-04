@@ -285,7 +285,13 @@ export default {
 
     const openSlotEdition = slot => emit('open-slot-edition', slot);
 
+    // a slot whose attendances are being filled in stays in its table until the page is reloaded
+    const isToRegularizeBySlotId = ref({});
+
     const updateAttendance = (traineeId, slotId, isUnsubscribed) => {
+      if (!Object.keys(isToRegularizeBySlotId.value).includes(slotId)) {
+        isToRegularizeBySlotId.value[slotId] = isToRegularize(slots.value.find(slot => slot._id === slotId));
+      }
       emit('update-attendance', traineeId, slotId, isUnsubscribed);
     };
 
@@ -307,8 +313,15 @@ export default {
       expandedSlotIds.value = slotIds.filter(id => datedSlotIds.value.includes(id));
     };
 
+    const isInSlotsToHandleTable = (slot) => {
+      if (isToPlan(slot)) return true;
+      if (Object.keys(isToRegularizeBySlotId.value).includes(slot._id)) return isToRegularizeBySlotId.value[slot._id];
+
+      return isToRegularize(slot);
+    };
+
     const slotsToHandle = computed(() => (isSingleCourse.value
-      ? sortedSlots.value.filter(slot => isToPlan(slot) || isToRegularize(slot))
+      ? sortedSlots.value.filter(isInSlotsToHandleTable)
       : []));
 
     const otherSlots = computed(() => {
@@ -332,7 +345,8 @@ export default {
     const slotsSections = computed(() => [
       {
         key: SLOTS_TO_HANDLE_TABLE,
-        title: `Créneaux à régulariser ou à programmer (${slotsToHandle.value.length})`,
+        title: `Créneaux à régulariser ou à programmer (${slotsToHandle.value
+          .filter(slot => isToPlan(slot) || isToRegularize(slot)).length})`,
         allSlots: slotsToHandle.value,
         // only the first slot to plan (slots to plan are first in sortedSlots)
         defaultVisibleSlots: slotsToHandle.value.filter((slot, index) => !isToPlan(slot) || index === 0),

@@ -104,7 +104,7 @@ export const isCoursePriceExceeded = (prices, validatedBillsAmount, billsToValid
 
 const getSlotAttendanceStatus = (slot, attendancesCount, concernedCount, sheetStatus, course) => {
   if (!slot.startDate) return TO_PLAN;
-  if (CompaniDate(slot.startDate).isAfter(CompaniDate().endOf('day'))) return UPCOMING;
+  if (CompaniDate(slot.startDate).isAfter(CompaniDate())) return UPCOMING;
   if (!attendancesCount) return NOT_SIGNED;
   if (attendancesCount < concernedCount) return PARTIALLY_SIGNED;
   if (course.type === SINGLE) {

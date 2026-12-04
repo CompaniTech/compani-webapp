@@ -8,7 +8,7 @@
         <div class="text-weight-bold">{{ title }}</div>
         <div class="row items-center">
           <q-chip dense class="step-type-chip q-ml-none">{{ getStepTypeLabel(stepType) }}</q-chip>
-          <span v-if="subtitle" class="text-copper-grey-500 q-ml-sm">{{ subtitle }}</span>
+          <span v-if="subtitle" class="text-copper-grey-700 q-ml-sm">{{ subtitle }}</span>
         </div>
       </div>
       <slot name="header-right" />

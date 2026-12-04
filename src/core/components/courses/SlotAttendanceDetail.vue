@@ -6,7 +6,8 @@
     <div v-else-if="!isSingleCourse && concernedTraineeIds.length" class="attendance-row">
       <span class="text-weight-bold">Tous les apprenants</span>
       <q-checkbox :model-value="!!slotStatus" size="md" :disable="isDisabled"
-        :checked-icon="slotStatus === MISSING ? 'mdi-close-box-outline' : undefined"
+        :checked-icon="slotStatus === MISSING ? 'mdi-close-box-outline' : 'mdi-checkbox-marked'"
+        unchecked-icon="mdi-checkbox-blank-outline"
         :color="slotStatus === MISSING ? 'secondary' : 'primary'" @update:model-value="updateSlotAttendance" />
       <span />
     </div>
@@ -16,7 +17,8 @@
         <span v-if="trainee.external" class="text-italic text-12 text-orange-500 q-ml-sm">Pas inscrit</span>
       </div>
       <q-checkbox :model-value="!!statusByTrainee[trainee._id]" size="md" :disable="isDisabled"
-        :checked-icon="statusByTrainee[trainee._id] === MISSING ? 'mdi-close-box-outline' : undefined"
+        :checked-icon="statusByTrainee[trainee._id] === MISSING ? 'mdi-close-box-outline' : 'mdi-checkbox-marked'"
+        unchecked-icon="mdi-checkbox-blank-outline"
         :color="statusByTrainee[trainee._id] === MISSING ? 'secondary' : 'primary'"
         @update:model-value="updateAttendance(trainee)" />
       <span class="text-copper-grey-500">{{ STATUS_LABELS[statusByTrainee[trainee._id] || ''] }}</span>
@@ -25,7 +27,7 @@
       class="q-mt-sm" :disable="isDisabled"
       label="Ajouter un·e participant·e non inscrit·e" @click="addUnsubscribedTrainee" />
     <div class="text-copper-grey-500 q-mt-md">
-      <template v-if="isUpcoming">Émargement possible à partir du jour du créneau.</template>
+      <template v-if="isUpcoming">Émargement possible à partir du début du créneau.</template>
       <div v-else class="row items-center">
         <q-icon name="mdi-checkbox-marked" color="primary" size="xs" class="q-mr-xs" />1 clic : présent·e
         <span class="q-mx-sm">·</span>
