@@ -8,66 +8,85 @@
       <div v-if="!slots.length && isClientInterface" class="text-italic text-copper-grey-500 q-mt-md">
         Aucun apprenant de la structure n'est concerné par cette étape de formation.
       </div>
-      <div v-else-if="isVendorInterface && !defaultVisibleSlots.length"
+      <div v-else-if="isVendorInterface && !slotsSections.some(section => section.displayedSlots.length)"
         class="text-italic text-copper-grey-500 q-mt-md">
         Vous n'avez aucune action à faire sur les créneaux passés pour cette étape.
       </div>
-      <ni-expanding-table v-if="displayedSlots.length" :data="displayedSlots" :columns="columns"
-        v-model:pagination="pagination" :rows-per-page="[10, 20, 50, 100]" :hide-bottom="false"
-        table-class="q-mt-md" :expanded="expandedSlotIds" @update:expanded="updateExpandedSlotIds">
-        <template #header="{ props }">
-          <q-tr :props="props">
-            <q-th v-for="col in props.cols" :key="col.name" :props="props" class="text-copper-grey-500">
-              {{ col.label }}
-            </q-th>
-          </q-tr>
-        </template>
-        <template #row="{ props }">
-          <q-td v-for="col in props.cols" :key="col.name" :props="props"
-            :class="{ 'text-weight-bold': col.name === 'date' && props.row.startDate,
-              'text-italic': col.name === 'date' && !props.row.startDate }">
-            <q-btn v-if="col.name === 'expand' && props.row.startDate" outline dense square size="sm"
-              class="chevron-btn"
-              :icon="props.expand ? 'arrow_drop_down' : 'arrow_right'" />
-            <a v-else-if="col.name === 'address' && !props.row.startDate && canEditSlot(props.row)"
-              class="link cursor-pointer" @click.stop="openSlotEdition(props.row)">
-              Programmer
-            </a>
-            <a v-else-if="col.name === 'address' && step.type !== ON_SITE && props.row.meetingLink"
-              class="link" :href="props.row.meetingLink" target="_blank" @click.stop>
-              Visio
-            </a>
-            <q-btn v-else-if="col.name === 'actions' && props.row.startDate && canEditSlot(props.row)" flat dense round
-              size="sm" icon="edit" color="copper-grey-500" @click.stop="openSlotEdition(props.row)" />
-            <q-chip v-else-if="col.name === 'status'" dense :class="getSlotStatusClass(props.row)">
-              {{ col.value }}
-            </q-chip>
-            <div v-else-if="col.name === 'trainers' || (col.name === 'trainees' && props.row.trainees)"
-              class="ellipsis ellipsis-cell">
-              {{ col.value }}
-              <q-tooltip>{{ col.value }}</q-tooltip>
-            </div>
-            <template v-else>{{ col.value }}</template>
-          </q-td>
-        </template>
-        <template #expanding-row="{ props }">
-          <template v-if="props.row.startDate">
-            <q-td />
-            <q-td :colspan="columns.length - 1" class="attendance-detail-cell">
-              <slot-attendance-detail :course-slot="props.row" :is-single-course="isSingleCourse"
-                :attendances="attendances" :trainees="trainees" :is-upcoming="isUpcoming(props.row)"
-                :disable="disableCheckbox || isOtherTrainerSlot(props.row)"
-                :can-update="canUpdateAttendances && !isOtherTrainerSlot(props.row)"
-                @update-attendance="updateAttendance" @update-slot-attendance="updateSlotAttendance"
-                @add-unsubscribed-trainee="addUnsubscribedTrainee" />
-            </q-td>
-          </template>
-        </template>
-      </ni-expanding-table>
-      <a v-if="hiddenSlotsCount" class="link cursor-pointer text-12 q-mt-sm inline-block"
-        @click="showAllSlots = !showAllSlots">
-        {{ showAllSlots ? 'Masquer les créneaux passés et régularisés' : 'Afficher tous les créneaux' }}
-      </a>
+      <div v-for="section in slotsSections" :key="section.key"
+        :class="{ 'slots-section bg-copper-grey-100 q-pa-md q-mt-md': section.title }">
+        <div v-if="section.title" class="row items-center no-wrap">
+          <q-btn outline dense square class="chevron-btn"
+            :icon="collapsedSections[section.key] ? 'arrow_right' : 'arrow_drop_down'"
+            @click="collapsedSections[section.key] = !collapsedSections[section.key]" />
+          <div class="text-weight-bold q-ml-md">{{ section.title }}</div>
+        </div>
+        <q-slide-transition>
+          <div v-show="!collapsedSections[section.key]" :class="{ 'q-pl-xl': section.title }">
+            <ni-expanding-table :data="section.displayedSlots" :columns="columns" hide-bottom
+              :table-class="section.title ? 'q-mt-sm bg-transparent' : 'q-mt-md'"
+              :expanded="expandedSlotIds" @update:expanded="updateExpandedSlotIds">
+              <template #header="{ props }">
+                <q-tr :props="props">
+                  <q-th v-for="col in props.cols" :key="col.name" :props="props" class="text-copper-grey-500">
+                    {{ col.label }}
+                  </q-th>
+                </q-tr>
+              </template>
+              <template #row="{ props }">
+                <q-td v-for="col in props.cols" :key="col.name" :props="props"
+                  :class="{ 'text-weight-bold': col.name === 'date' && props.row.startDate,
+                    'text-italic': col.name === 'date' && !props.row.startDate }">
+                  <q-btn v-if="col.name === 'expand' && props.row.startDate" outline dense square size="sm"
+                    class="chevron-btn"
+                    :icon="props.expand ? 'arrow_drop_down' : 'arrow_right'" />
+                  <a v-else-if="col.name === 'address' && !props.row.startDate && canEditSlot(props.row)"
+                    class="link cursor-pointer" @click.stop="openSlotEdition(props.row)">
+                    Programmer
+                  </a>
+                  <a v-else-if="col.name === 'address' && step.type !== ON_SITE && props.row.meetingLink"
+                    class="link" :href="props.row.meetingLink" target="_blank" @click.stop>
+                    Visio
+                  </a>
+                  <q-btn v-else-if="col.name === 'actions' && props.row.startDate && canEditSlot(props.row)" flat dense
+                    round size="sm" icon="edit" color="copper-grey-500" @click.stop="openSlotEdition(props.row)" />
+                  <q-chip v-else-if="col.name === 'status'" dense :class="getSlotStatusClass(props.row)">
+                    {{ col.value }}
+                  </q-chip>
+                  <div v-else-if="col.name === 'trainers' || (col.name === 'trainees' && props.row.trainees)"
+                    class="ellipsis ellipsis-cell">
+                    {{ col.value }}
+                    <q-tooltip>{{ col.value }}</q-tooltip>
+                  </div>
+                  <template v-else>{{ col.value }}</template>
+                </q-td>
+              </template>
+              <template #expanding-row="{ props }">
+                <template v-if="props.row.startDate">
+                  <q-td />
+                  <q-td :colspan="columns.length - 1" class="attendance-detail-cell">
+                    <slot-attendance-detail :course-slot="props.row" :is-single-course="isSingleCourse"
+                      :attendances="attendances" :trainees="trainees" :is-upcoming="isUpcoming(props.row)"
+                      :disable="disableCheckbox || isOtherTrainerSlot(props.row)"
+                      :can-update="canUpdateAttendances && !isOtherTrainerSlot(props.row)"
+                      @update-attendance="updateAttendance" @update-slot-attendance="updateSlotAttendance"
+                      @add-unsubscribed-trainee="addUnsubscribedTrainee" />
+                  </q-td>
+                </template>
+              </template>
+              <template v-if="section.hiddenSlotsCount" #bottom-row>
+                <q-tr class="cursor-pointer"
+                  :class="section.title ? 'bg-copper-grey-200' : 'bg-copper-grey-100'"
+                  @click="showAllSlots[section.key] = !showAllSlots[section.key]">
+                  <q-td :colspan="columns.length" class="text-center text-copper-grey-600">
+                    <q-icon :name="showAllSlots[section.key] ? 'expand_less' : 'expand_more'" size="sm" />
+                    {{ getToggleSlotsLabel(section) }}
+                  </q-td>
+                </q-tr>
+              </template>
+            </ni-expanding-table>
+          </div>
+        </q-slide-transition>
+      </div>
     </template>
   </step-card>
 </template>
@@ -80,12 +99,15 @@ import {
   ON_SITE,
   SHORT_DURATION_H_MM,
   PT0S,
+  TO_PLAN,
   UPCOMING,
   NOT_SIGNED,
   PARTIALLY_SIGNED,
   SIGNED,
   SLOT_ATTENDANCE_STATUS,
   SLOT_STATUSES_TO_REGULARIZE,
+  SLOTS_TO_HANDLE_TABLE,
+  OTHER_SLOTS_TABLE,
 } from '@data/constants';
 import CompaniDate from '@helpers/dates/companiDates';
 import CompaniDuration from '@helpers/dates/companiDurations';
@@ -128,8 +150,8 @@ export default {
 
     const { isClientInterface, isVendorInterface, isSingleCourse } = useCourses(course);
 
-    const showAllSlots = ref(false);
-    const pagination = ref({ page: 1, rowsPerPage: 10 });
+    const showAllSlots = ref({});
+    const collapsedSections = ref({});
 
     const getSlotTrainersName = (slot) => {
       if (get(slot, 'trainers.length')) return slot.trainers.map(t => formatIdentity(t.identity, 'Fl')).join(', ');
@@ -271,20 +293,13 @@ export default {
 
     const addUnsubscribedTrainee = slotId => emit('add-unsubscribed-trainee', slotId);
 
-    const isUpcoming = slot => slotInfosById.value[slot._id].status === UPCOMING;
+    const getStatus = slot => slotInfosById.value[slot._id].status;
 
-    const isDefaultVisible = (slot, index) => {
-      if (!slot.startDate) return index === 0;
-      if (isOtherTrainerSlotToRegularize(slot)) return false;
-      if (!isSingleCourse.value) return true;
+    const isUpcoming = slot => getStatus(slot) === UPCOMING;
 
-      return slotInfosById.value[slot._id].status !== SIGNED;
-    };
+    const isToPlan = slot => getStatus(slot) === TO_PLAN;
 
-    const defaultVisibleSlots = computed(() => sortedSlots.value
-      .filter((slot, index) => expandedSlotIds.value.includes(slot._id) || isDefaultVisible(slot, index)));
-
-    const hiddenSlotsCount = computed(() => sortedSlots.value.length - defaultVisibleSlots.value.length);
+    const isToRegularize = slot => !isOtherTrainerSlot(slot) && SLOT_STATUSES_TO_REGULARIZE.includes(getStatus(slot));
 
     const datedSlotIds = computed(() => slots.value.filter(slot => slot.startDate).map(slot => slot._id));
 
@@ -292,7 +307,53 @@ export default {
       expandedSlotIds.value = slotIds.filter(id => datedSlotIds.value.includes(id));
     };
 
-    const displayedSlots = computed(() => (showAllSlots.value ? sortedSlots.value : defaultVisibleSlots.value));
+    const slotsToHandle = computed(() => (isSingleCourse.value
+      ? sortedSlots.value.filter(slot => isToPlan(slot) || isToRegularize(slot))
+      : []));
+
+    const otherSlots = computed(() => {
+      const slotToHandleIds = slotsToHandle.value.map(slot => slot._id);
+
+      return sortedSlots.value.filter(slot => !slotToHandleIds.includes(slot._id));
+    });
+
+    const defaultVisibleOtherSlots = computed(() => {
+      if (!isSingleCourse.value) return otherSlots.value;
+
+      const recentSignedSlotIds = otherSlots.value
+        .filter(slot => getStatus(slot) === SIGNED)
+        .slice(0, 3)
+        .map(slot => slot._id);
+
+      return otherSlots.value.filter(slot => expandedSlotIds.value.includes(slot._id) || isUpcoming(slot) ||
+        recentSignedSlotIds.includes(slot._id));
+    });
+
+    const slotsSections = computed(() => [
+      {
+        key: SLOTS_TO_HANDLE_TABLE,
+        title: `Créneaux à régulariser ou à programmer (${slotsToHandle.value.length})`,
+        allSlots: slotsToHandle.value,
+        // only the first slot to plan (slots to plan are first in sortedSlots)
+        defaultVisibleSlots: slotsToHandle.value.filter((slot, index) => !isToPlan(slot) || index === 0),
+      },
+      {
+        key: OTHER_SLOTS_TABLE,
+        title: isSingleCourse.value ? 'Créneaux à venir et passés' : '',
+        allSlots: otherSlots.value,
+        defaultVisibleSlots: defaultVisibleOtherSlots.value,
+      },
+    ]
+      .filter(section => section.allSlots.length)
+      .map(section => ({
+        ...section,
+        displayedSlots: showAllSlots.value[section.key] ? section.allSlots : section.defaultVisibleSlots,
+        hiddenSlotsCount: section.allSlots.length - section.defaultVisibleSlots.length,
+      })));
+
+    const getToggleSlotsLabel = section => (showAllSlots.value[section.key]
+      ? 'Masquer les créneaux'
+      : `Afficher les créneaux masqués (${section.hiddenSlotsCount})`);
 
     return {
       // Data
@@ -300,16 +361,15 @@ export default {
       isVendorInterface,
       isSingleCourse,
       showAllSlots,
-      pagination,
       expandedSlotIds,
+      collapsedSections,
       columns,
       ON_SITE,
       // Computed
       stepSummary,
-      defaultVisibleSlots,
-      displayedSlots,
-      hiddenSlotsCount,
+      slotsSections,
       // Methods
+      getToggleSlotsLabel,
       updateExpandedSlotIds,
       isUpcoming,
       isOtherTrainerSlot,
@@ -331,4 +391,9 @@ export default {
 
 .ellipsis-cell
   max-width: 200px
+
+.slots-section
+  border-radius: 12px
+  :deep(.q-card)
+    background: transparent
 </style>
