@@ -528,6 +528,7 @@ export const SLOT_ATTENDANCE_STATUS = {
   [SIGNED]: { label: 'Émargé', class: 'bg-green-100 text-copper-grey-800' },
 };
 export const SLOT_STATUSES_TO_REGULARIZE = [NOT_SIGNED, PARTIALLY_SIGNED, SIGNED_WITHOUT_SHEET, AWAITING_SIGNATURE];
+export const SIGNED_SLOT_STATUSES = [SIGNED, SIGNED_WITHOUT_SHEET, AWAITING_SIGNATURE];
 
 // SLOTS TABLES
 export const SLOTS_TO_HANDLE_TABLE = 'slots_to_handle_table';

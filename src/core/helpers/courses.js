@@ -21,6 +21,7 @@ import {
   AWAITING_SIGNATURE,
   SIGNED,
   SLOT_STATUSES_TO_REGULARIZE,
+  SIGNED_SLOT_STATUSES,
 } from '@data/constants';
 import get from 'lodash/get';
 import CompaniDate from '@helpers/dates/companiDates';
@@ -132,7 +133,7 @@ export const getStepSlotsSummary = statuses => ({
   toPlan: statuses.filter(status => status === TO_PLAN).length,
   upcoming: statuses.filter(status => status === UPCOMING).length,
   toRegularize: statuses.filter(status => SLOT_STATUSES_TO_REGULARIZE.includes(status)).length,
-  signed: statuses.filter(status => status === SIGNED).length,
+  signed: statuses.filter(status => SIGNED_SLOT_STATUSES.includes(status)).length,
 });
 
 export const getStepSignedDuration = (signedSlots, course) => getISOTotalDuration(signedSlots

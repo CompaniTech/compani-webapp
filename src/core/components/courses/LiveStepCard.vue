@@ -106,6 +106,7 @@ import {
   SIGNED,
   SLOT_ATTENDANCE_STATUS,
   SLOT_STATUSES_TO_REGULARIZE,
+  SIGNED_SLOT_STATUSES,
   SLOTS_TO_HANDLE_TABLE,
   OTHER_SLOTS_TABLE,
 } from '@data/constants';
@@ -215,7 +216,8 @@ export default {
         .filter(slot => !isOtherTrainerSlotToRegularize(slot))
         .map(slot => slotInfosById.value[slot._id].status);
       const { toPlan, upcoming, toRegularize, signed } = getStepSlotsSummary(statuses);
-      const signedSlots = slots.value.filter(slot => slotInfosById.value[slot._id].status === SIGNED);
+      const signedSlots = slots.value
+        .filter(slot => SIGNED_SLOT_STATUSES.includes(slotInfosById.value[slot._id].status));
       const signedDuration = getStepSignedDuration(signedSlots, course.value);
 
       const summary = [];
