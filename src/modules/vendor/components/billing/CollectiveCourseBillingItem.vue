@@ -2,9 +2,12 @@
   <q-card flat class="q-pa-md q-mb-sm">
     <div class="row items-center justify-between">
       <div class="col-md-8 col-xs-12">
-        <router-link :to="goToCourse" @click.stop>
-          <span class="text-weight-bold text-copper-500 clickable-name">{{ courseName }}</span>
-        </router-link>
+        <div class="column">
+          <router-link :to="goToCourse" @click.stop>
+            <span class="text-weight-bold text-copper-500 clickable-name">{{ courseName }}</span>
+          </router-link>
+          <span class="text-weight-bold text-copper-500">{{ companiesLabel }} : {{ companiesName }}</span>
+        </div>
         <template v-if="!isPaidBeforeBillingSystem">
           <div v-if="hasPlannedSalary">Honoraires prévus : {{ formatPrice(course.plannedSalary) }}</div>
           <div :class="{ 'text-red-800': course.plannedSalary && course.invoicedAmount > course.plannedSalary }">
@@ -29,7 +32,7 @@
 import { computed, toRefs } from 'vue';
 import PrimaryButton from '@components/PrimaryButton';
 import { composeCourseName } from '@helpers/courses';
-import { formatPrice } from '@helpers/utils';
+import { formatPrice, formatQuantity } from '@helpers/utils';
 import CompaniDate from '@helpers/dates/companiDates';
 import {
   TRAINER_COURSE_BILLING_STATUS,
@@ -59,6 +62,10 @@ export default {
     };
 
     const courseName = computed(() => composeCourseName(course.value));
+
+    const companiesName = computed(() => course.value.companies.map(c => c.name).join(', '));
+
+    const companiesLabel = computed(() => formatQuantity('Structure', course.value.companies.length, 's', false));
 
     const hasPlannedSalary = computed(() => !!course.value.plannedSalary);
 
@@ -90,6 +97,8 @@ export default {
       isPaidBeforeBillingSystem,
       goToCourse,
       formattedBillingDates,
+      companiesName,
+      companiesLabel,
       // Methods
       formatPrice,
     };
