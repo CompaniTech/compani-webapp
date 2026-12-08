@@ -7,7 +7,8 @@
       required-field :error="validations.name.$error" :error-message="REQUIRED_LABEL" @blur="validations.name.$touch"
       @update:model-value="updateName($event.trim())" />
     <study-track-table :study-track="studyTrack" :validations="validations" :show-errors="showErrors"
-      :reference="reference" :effective-month="effectiveMonth" @update:study-track="updateStudyTrack" />
+      :reference="reference" :effective-month="effectiveMonth" @update:study-track="updateStudyTrack"
+      @update:has-modifications="hasModifications = $event" />
     <template #footer>
       <q-btn no-caps class="full-width modal-btn" color="primary" :icon-right="isEdition ? 'edit' : 'add'"
         :loading="loading" :label="isEdition ? 'Modifier le parcours type' : 'Créer le parcours type'"
@@ -18,6 +19,7 @@
 
 <script>
 import { toRefs, ref, computed } from 'vue';
+import { useQuasar } from 'quasar';
 import { REQUIRED_LABEL, CREATION, EDITION } from '@data/constants';
 import Modal from '@components/modal/Modal';
 import Input from '@components/form/Input';
@@ -41,21 +43,31 @@ export default {
   },
   emits: ['hide', 'update:model-value', 'update:study-track', 'submit'],
   setup (props, { emit }) {
-    const { studyTrack, type } = toRefs(props);
+    const $q = useQuasar();
+    const { studyTrack, type, validations } = toRefs(props);
     const isEdition = computed(() => type.value === EDITION);
     const isNameDisplayed = computed(() => (
       !isEdition.value || studyTrack.value.isDefault || studyTrack.value.isReusable
     ));
     const showErrors = ref(false);
+    const hasModifications = ref(false);
 
     const hide = () => {
       showErrors.value = false;
+      hasModifications.value = false;
       emit('hide');
     };
     const input = (event) => { emit('update:model-value', event); };
     const submit = () => {
       showErrors.value = true;
-      emit('submit');
+      if (!hasModifications.value || validations.value.$invalid) return emit('submit');
+
+      return $q.dialog({
+        title: 'Confirmation',
+        message: 'Opération sensible : valide cette modification avec ton/ta manager avant de l’enregistrer.',
+        ok: 'Enregistrer',
+        cancel: 'Annuler',
+      }).onOk(() => emit('submit'));
     };
 
     const updateStudyTrack = (event) => { emit('update:study-track', event); };
@@ -66,6 +78,7 @@ export default {
       // Data
       REQUIRED_LABEL,
       showErrors,
+      hasModifications,
       // Computed
       isEdition,
       isNameDisplayed,

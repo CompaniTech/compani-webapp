@@ -132,7 +132,7 @@
 </template>
 
 <script>
-import { toRefs, computed } from 'vue';
+import { toRefs, computed, watch } from 'vue';
 import { REQUIRED_LABEL, MILESTONE_TARGET_OPTIONS, STEP_TARGET_OPTIONS, MAX_STUDY_TRACK_MONTHS } from '@data/constants';
 import { everyFractionDigits, hasNonZeroValue } from '@helpers/vuelidateCustomVal';
 import { toFixedToFloat } from '@helpers/numbers';
@@ -160,7 +160,7 @@ export default {
     'ni-button': Button,
     'ni-secondary-button': SecondaryButton,
   },
-  emits: ['update:study-track'],
+  emits: ['update:study-track', 'update:has-modifications'],
   setup (props, { emit }) {
     const { studyTrack, reference, validations, showErrors, effectiveMonth } = toRefs(props);
 
@@ -308,6 +308,8 @@ export default {
           : [],
       ];
     });
+
+    watch(modifications, (value) => { emit('update:has-modifications', !!value.length); }, { immediate: true });
 
     const milestoneLabelsByMonth = computed(() => Array.from({ length: columnsCount.value }, (_, i) => (
       (studyTrack.value.milestones || []).filter(m => m.month === i).map(m => m.label || 'Sans libellé')

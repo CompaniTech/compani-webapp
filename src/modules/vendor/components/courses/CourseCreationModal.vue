@@ -80,7 +80,7 @@
             @update:model-value="updateStudyTrack($event.trim(), 'name')" />
           <study-track-table :study-track="newCourse.studyTrack" :validations="validations.studyTrack"
             :show-errors="showErrors" @update:study-track="update($event, 'studyTrack')"
-            :reference="selectedStudyTrack" />
+            :reference="selectedStudyTrack" @update:has-modifications="hasModifications = $event" />
         </template>
       </template>
       <template #footer>
@@ -92,6 +92,7 @@
 
 <script>
 import { ref, computed, toRefs, watch, nextTick } from 'vue';
+import { useQuasar } from 'quasar';
 import get from 'lodash/get';
 import set from 'lodash/set';
 import omit from 'lodash/omit';
@@ -146,6 +147,7 @@ export default {
     'select-study-track',
   ],
   setup (props, { emit }) {
+    const $q = useQuasar();
     const { programs, validations, newCourse, companies, traineeOptions, studyTrackList } = toRefs(props);
 
     const subProgramOptions = ref([]);
@@ -153,6 +155,7 @@ export default {
     const disableSubProgram = ref(false);
     const showErrors = ref(false);
     const selectedStudyTrack = ref(null);
+    const hasModifications = ref(false);
 
     const programOptions = computed(() => programs.value
       .map((p) => {
@@ -216,6 +219,7 @@ export default {
 
     const hide = () => {
       selectedStudyTrack.value = null;
+      hasModifications.value = false;
       showErrors.value = false;
       emit('hide');
     };
@@ -224,7 +228,14 @@ export default {
 
     const submit = () => {
       showErrors.value = true;
-      emit('submit');
+      if (!selectedStudyTrack.value || !hasModifications.value || validations.value.$invalid) return emit('submit');
+
+      return $q.dialog({
+        title: 'Confirmation',
+        message: 'Opération sensible : valide cette modification avec ton/ta manager avant de l’enregistrer.',
+        ok: 'Enregistrer',
+        cancel: 'Annuler',
+      }).onOk(() => emit('submit'));
     };
 
     const updateStudyTrack = (event, path) => {
@@ -313,6 +324,7 @@ export default {
       subProgramOptions,
       disableSubProgram,
       selectedStudyTrack,
+      hasModifications,
       showErrors,
       // Computed
       programOptions,
