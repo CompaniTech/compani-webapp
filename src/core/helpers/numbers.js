@@ -6,6 +6,12 @@ exports.toNumber = a => BigNumber(a).toNumber();
 
 exports.toFixedToFloat = (a, decimalPlaces = 2) => parseFloat(BigNumber(a).toFixed(decimalPlaces));
 
+exports.formatDecimal = (value, unit = '', digits = 1) => {
+  const formatted = String(exports.toFixedToFloat(value, digits)).replace('.', ',');
+
+  return unit ? `${formatted} ${unit}` : formatted;
+};
+
 exports.multiply = (...nums) => nums.reduce((acc, n) => BigNumber(acc).multipliedBy(n).toString(), 1);
 
 exports.divide = (a, b) => BigNumber(a).dividedBy(b).toString();

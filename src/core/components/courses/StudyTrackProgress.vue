@@ -42,6 +42,7 @@ import { toRefs, computed } from 'vue';
 import groupBy from 'lodash/groupBy';
 import { PRESENT } from '@data/constants';
 import { getISOTotalDuration, secondsToHours } from '@helpers/dates/utils';
+import { formatDecimal } from '@helpers/numbers';
 import CompaniDuration from '@helpers/dates/companiDurations';
 
 export default {
@@ -60,7 +61,7 @@ export default {
 
     const sum = values => values.reduce((acc, value) => acc + value, 0);
 
-    const formatHours = seconds => `${String(secondsToHours(seconds)).replace('.', ',')} h`;
+    const formatHours = seconds => formatDecimal(secondsToHours(seconds), 'h');
 
     const attendedSlotIds = computed(() => new Set(attendances.value
       .filter(attendance => attendance.status === PRESENT)

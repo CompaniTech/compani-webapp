@@ -10,14 +10,14 @@
           @keyup.enter="applyMonthsCount" :disable="visualMode" />
         <span class="q-ml-sm">mois</span>
       </label>
-      <span>Total <span class="total-hours">{{ formatHours(totalHours) }} h</span></span>
+      <span>Total <span class="total-hours">{{ formatDecimal(totalHours, 'h') }}</span></span>
       <span v-if="targetTotals.length">
         <template v-for="(item, index) in targetTotals" :key="item.value">
-          <span v-if="index"> · </span>{{ item.label }} <b>{{ formatHours(item.hours) }} h</b>
+          <span v-if="index"> · </span>{{ item.label }} <b>{{ formatDecimal(item.hours, 'h') }}</b>
         </template>
       </span>
       <template v-if="reference">
-        <span>Parcours actuel <b>{{ formatHours(referenceTotalHours) }} h</b></span>
+        <span>Parcours actuel <b>{{ formatDecimal(referenceTotalHours, 'h') }}</b></span>
         <span v-if="!modifications.length" class="modification-pill conform">Conforme au parcours actuel</span>
         <span v-for="modification in modifications" :key="modification" class="modification-pill modified">
           {{ modification }}
@@ -59,7 +59,7 @@
                 </q-chip>
               </div>
             </th>
-            <td class="total-col">{{ formatHours(sumHours(row.durations)) }}</td>
+            <td class="total-col">{{ formatDecimal(sumHours(row.durations)) }}</td>
             <td v-for="(duration, monthIndex) in row.durations" :key="monthIndex">
               <q-input dense outlined type="number" min="0" step="0.5" placeholder="–" input-class="text-center"
                 hide-bottom-space no-error-icon class="duration-input" :model-value="getDisplayedDuration(duration)"
@@ -82,8 +82,8 @@
           </tr>
           <tr class="total-row">
             <th scope="row" class="row-head">Total</th>
-            <td class="total-col">{{ formatHours(totalHours) }} h</td>
-            <td v-for="(total, monthIndex) in monthTotals" :key="monthIndex">{{ formatHours(total) }}</td>
+            <td class="total-col">{{ formatDecimal(totalHours, 'h') }}</td>
+            <td v-for="(total, monthIndex) in monthTotals" :key="monthIndex">{{ formatDecimal(total) }}</td>
           </tr>
         </tfoot>
       </table>
@@ -135,7 +135,7 @@
 import { toRefs, computed, watch } from 'vue';
 import { REQUIRED_LABEL, MILESTONE_TARGET_OPTIONS, STEP_TARGET_OPTIONS, MAX_STUDY_TRACK_MONTHS } from '@data/constants';
 import { everyFractionDigits, hasNonZeroValue } from '@helpers/vuelidateCustomVal';
-import { toFixedToFloat } from '@helpers/numbers';
+import { toFixedToFloat, formatDecimal } from '@helpers/numbers';
 import { hoursToSeconds, secondsToHours } from '@helpers/dates/utils';
 import Input from '@components/form/Input';
 import Select from '@components/form/Select';
@@ -217,8 +217,6 @@ export default {
     const hasEmptyRowError = computed(() => showErrors.value && rows.value.some(r => !hasNonZeroValue(r.durations)));
 
     const sumHours = durations => (durations || []).reduce((acc, duration) => acc + Number(duration || 0), 0);
-
-    const formatHours = hours => String(toFixedToFloat(hours, 1)).replace('.', ',');
 
     const monthTotals = computed(() => Array.from({ length: columnsCount.value }, (_, i) => (
       sumHours(rows.value.map(r => r.durations[i]))
@@ -415,7 +413,7 @@ export default {
       isMilestoneLocked,
       hasRowError,
       sumHours,
-      formatHours,
+      formatDecimal,
       getDisplayedDuration,
       getTargetLabel,
       updateStepTargets,
