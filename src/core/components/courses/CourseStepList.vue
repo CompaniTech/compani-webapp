@@ -8,7 +8,7 @@
         </span>
       </p>
       <ni-button v-if="isRofOrVendorAdmin && isVendorInterface" label="Importer des créneaux" color="primary"
-        icon="upload" @click="openSlotsCsvUploadModal" />
+        icon="upload" :disable="loading" @click="openSlotsCsvUploadModal" />
     </div>
     <q-item v-if="!isSingleCourse" class="slot-summary q-mb-md">
       <q-item-section side>
@@ -104,6 +104,7 @@ export default {
     canUpdate: { type: Boolean, default: false },
     slotInAttendanceSheet: { type: Object, default: () => ({}) },
     learners: { type: Array, default: () => [] },
+    loading: { type: Boolean, default: false },
   },
   emits: ['refresh', 'update:attendances'],
   setup (props, { emit }) {

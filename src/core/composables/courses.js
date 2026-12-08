@@ -26,6 +26,7 @@ export const useCourses = (course) => {
   const $q = useQuasar();
 
   const pdfLoading = ref(false);
+  const courseLoading = ref(false);
 
   const isIntraCourse = computed(() => (get(course.value, 'type') === INTRA));
 
@@ -167,6 +168,17 @@ export const useCourses = (course) => {
     }
   };
 
+  const refreshCourse = async () => {
+    try {
+      courseLoading.value = true;
+      await $store.dispatch('course/fetchCourse', { courseId: course.value._id });
+    } catch (e) {
+      console.error(e);
+    } finally {
+      courseLoading.value = false;
+    }
+  };
+
   const downloadAttendanceSheet = async (isPreFilled = false) => {
     if (disableAttendanceSheetDownload.value) return;
 
@@ -204,8 +216,10 @@ export const useCourses = (course) => {
     followUpDisabled,
     isArchived,
     pdfLoading,
+    courseLoading,
     followUpMissingInfo,
     // Methods
     validateAttendanceSheetDownload,
+    refreshCourse,
   };
 };

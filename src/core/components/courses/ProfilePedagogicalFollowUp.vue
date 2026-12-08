@@ -18,7 +18,7 @@
     <attendance-indicators v-if="displayIndicators" :course="course" :attendances="attendances" />
     <course-step-list ref="courseStepList" :course="course" :is-rof-or-vendor-admin="isRofOrVendorAdmin"
       :can-update="canUpdateAttendances" :slot-in-attendance-sheet="slotInAttendanceSheet" @refresh="refreshCourse"
-      :learners="learners" @update:attendances="setAttendances" />
+      :learners="learners" :loading="courseLoading" @update:attendances="setAttendances" />
     <div class="q-mt-lg q-mb-xl">
       <p class="text-weight-bold">Feuilles d'émargements</p>
       <div v-if="isIntraOrIntraHoldingOrVendor" class="q-mb-md">
@@ -274,6 +274,8 @@ export default {
       isVendorInterface,
       isSingleCourse,
       effectiveMonth,
+      courseLoading,
+      refreshCourse,
     } = useCourses(course);
     const { learners, getFollowUp, learnersLoading } = useTraineeFollowUp(profileId);
 
@@ -309,8 +311,6 @@ export default {
 
     const areQuestionnaireVisible = computed(() => (!isClientInterface && !isSingleCourse.value &&
       (areQuestionnaireAnswersVisible.value || areQuestionnaireQRCodeVisible.value)));
-
-    const refreshCourse = () => $store.dispatch('course/fetchCourse', { courseId: profileId.value });
 
     const setAttendances = (value) => { attendances.value = value; };
 
@@ -708,6 +708,7 @@ export default {
       completionCertificateAdditionModal,
       newCompletionCertificate,
       modalLoading,
+      courseLoading,
       disableButton,
       estimatedStartDate,
       attendances,

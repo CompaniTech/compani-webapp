@@ -321,7 +321,6 @@ export default {
     const trainerOptions = ref([]);
     const adminUserOptions = ref([]);
     const companyRepresentativeOptions = ref([]);
-    const courseLoading = ref(false);
     const tmpInput = ref('');
     const displayHistory = ref(false);
     const courseHistories = ref([]);
@@ -389,6 +388,8 @@ export default {
       isSingleCourse,
       effectiveMonth,
       courseType,
+      courseLoading,
+      refreshCourse,
     } = useCourses(course);
 
     const refreshTraineeTable = async () => {
@@ -650,17 +651,6 @@ export default {
       } catch (error) {
         potentialTrainees.value = [];
         console.error(error);
-      }
-    };
-
-    const refreshCourse = async () => {
-      try {
-        courseLoading.value = true;
-        await $store.dispatch('course/fetchCourse', { courseId: profileId.value });
-      } catch (e) {
-        console.error(e);
-      } finally {
-        courseLoading.value = false;
       }
     };
 
