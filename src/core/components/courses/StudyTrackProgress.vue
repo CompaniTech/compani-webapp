@@ -9,7 +9,7 @@
     <div v-for="step in expectedProgressByStep" :key="step._id" class="q-mb-md">
       <div class="row justify-between">
         <span class="text-weight-bold">{{ step.name }}</span>
-        <span class="text-weight-bold" :class="{ 'text-secondary': step.effectiveDuration > step.totalDuration }">
+        <span class="text-weight-bold" :class="{ 'text-secondary': step.isOverrun }">
           {{ step.progressRatio }}
         </span>
       </div>
@@ -17,7 +17,7 @@
         <q-linear-progress :value="step.progress" size="12px" rounded color="primary" track-color="copper-grey-200" />
         <div class="expected-marker" :style="{ left: `${step.expectedProgress}%` }" />
       </div>
-      <p class="text-caption q-mb-none" :class="{ 'text-secondary': step.effectiveDuration > step.totalDuration }">
+      <p class="text-caption q-mb-none" :class="{ 'text-secondary': step.isOverrun }">
         <template v-if="step.effectiveDuration > step.totalDuration">
           {{ formatHours(step.effectiveDuration - step.totalDuration) }} <b>de dépassement</b>
         </template>
@@ -110,6 +110,8 @@ export default {
           totalDuration,
           expectedDuration,
           ratio,
+          // E-learning duration is theoretical: going over the planned duration is not flagged
+          isOverrun: !row.isELearning && effectiveDuration > totalDuration,
           progressRatio: `${Math.round(ratio * 100)} % du rythme`,
           progress: totalDuration ? Math.min(effectiveDuration / totalDuration, 1) : 0,
           expectedProgress: totalDuration ? Math.min(expectedDuration / totalDuration, 1) * 100 : 0,
@@ -117,18 +119,18 @@ export default {
       });
     });
 
-    const remainingDuration = computed(() => (
-      sum(expectedProgressByStep.value.map(r => r.totalDuration))
-      - sum(expectedProgressByStep.value.map(r => r.effectiveDuration))
-    ));
+    const remainingDuration = computed(() => {
+      const steps = expectedProgressByStep.value.filter(s => !s.isELearning && !collectiveStepIds.includes(s._id));
+      return sum(steps.map(s => s.totalDuration)) - sum(steps.map(s => s.effectiveDuration));
+    });
 
     // Average of the steps ratios, excluding e-learning and collective steps. Unknown before the course starts
     const globalRatio = computed(() => {
       if (!effectiveMonth.value) return null;
 
       const ratios = expectedProgressByStep.value
-        .filter(r => !r.isELearning && !collectiveStepIds.includes(r._id))
-        .map(r => r.ratio);
+        .filter(s => !s.isELearning && !collectiveStepIds.includes(s._id))
+        .map(s => s.ratio);
       if (!ratios.length) return null;
 
       return sum(ratios) / ratios.length;
