@@ -8,8 +8,7 @@
       <div v-if="!slots.length && isClientInterface" class="text-italic text-copper-grey-500 q-mt-md">
         Aucun apprenant de la structure n'est concerné par cette étape de formation.
       </div>
-      <div v-else-if="isVendorInterface && !slotsSections.some(section => section.displayedSlots.length)"
-        class="text-italic text-copper-grey-500 q-mt-md">
+      <div v-else-if="displayNoActionMessage" class="text-italic text-copper-grey-500 q-mt-md">
         Vous n'avez aucune action à faire sur les créneaux passés pour cette étape.
       </div>
       <div v-for="section in slotsSections" :key="section.key"
@@ -341,13 +340,13 @@ export default {
     const defaultVisibleOtherSlots = computed(() => {
       if (!isSingleCourse.value) return otherSlots.value;
 
-      const recentSignedSlotIds = otherSlots.value
-        .filter(slot => getStatus(slot) === SIGNED)
+      const recentPastSlotIds = otherSlots.value
+        .filter(slot => !isUpcoming(slot))
         .slice(0, 3)
         .map(slot => slot._id);
 
-      return otherSlots.value.filter(slot => expandedSlotIds.value.includes(slot._id) || isUpcoming(slot) ||
-        recentSignedSlotIds.includes(slot._id));
+      return otherSlots.value.filter(slot => isUpcoming(slot) || recentPastSlotIds.includes(slot._id) ||
+        expandedSlotIds.value.includes(slot._id));
     });
 
     const slotsSections = computed(() => [
@@ -373,6 +372,13 @@ export default {
         hiddenSlotsCount: section.allSlots.length - section.defaultVisibleSlots.length,
       })));
 
+    const displayNoActionMessage = computed(() => {
+      if (!isVendorInterface) return false;
+      if (isSingleCourse.value) return !slotsToHandle.value.length;
+
+      return !slotsSections.value.some(section => section.displayedSlots.length);
+    });
+
     const getToggleSlotsLabel = section => (showAllSlots.value[section.key]
       ? 'Masquer les créneaux'
       : `Afficher les créneaux masqués (${section.hiddenSlotsCount})`);
@@ -390,6 +396,7 @@ export default {
       // Computed
       stepSummary,
       slotsSections,
+      displayNoActionMessage,
       // Methods
       getToggleSlotsLabel,
       isUpcoming,
