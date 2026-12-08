@@ -23,8 +23,8 @@
         <q-slide-transition>
           <div v-show="!collapsedSections[section.key]" :class="{ 'q-pl-xl': section.title }">
             <ni-expanding-table :data="section.displayedSlots" :columns="columns" hide-bottom
-              :table-class="section.title ? 'q-mt-sm bg-transparent' : 'q-mt-md'"
-              :expanded="expandedSlotIds" @update:expanded="updateExpandedSlotIds">
+              :table-class="section.title ? 'q-mt-sm bg-transparent' : 'q-mt-md'" :expanded="expandedSlotIds"
+              @update:expanded="updateExpandedSlotIds">
               <template #header="{ props }">
                 <q-tr :props="props">
                   <q-th v-for="col in props.cols" :key="col.name" :props="props" class="text-copper-grey-500">
@@ -36,9 +36,8 @@
                 <q-td v-for="col in props.cols" :key="col.name" :props="props"
                   :class="{ 'text-weight-bold': col.name === 'date' && props.row.startDate,
                     'text-italic': col.name === 'date' && !props.row.startDate }">
-                  <q-btn v-if="col.name === 'expand' && props.row.startDate" outline dense square size="sm"
-                    class="chevron-btn"
-                    :icon="props.expand ? 'arrow_drop_down' : 'arrow_right'" />
+                  <q-btn v-if="col.name === 'expand' && isSlotExpandable(props.row)" outline dense square size="sm"
+                    class="chevron-btn" :icon="props.expand ? 'arrow_drop_down' : 'arrow_right'" />
                   <a v-else-if="col.name === 'address' && !props.row.startDate && canEditSlot(props.row)"
                     class="link cursor-pointer" @click.stop="openSlotEdition(props.row)">
                     Programmer
@@ -67,8 +66,7 @@
                   <q-td :colspan="columns.length - 1" class="attendance-detail-cell">
                     <slot-attendance-detail :course-slot="props.row" :is-single-course="isSingleCourse"
                       :attendances="attendances" :trainees="trainees" :is-upcoming="isUpcoming(props.row)"
-                      :disable="disableCheckbox || isOtherTrainerSlot(props.row)"
-                      :can-update="canUpdateAttendances && !isOtherTrainerSlot(props.row)"
+                      :disable="disableCheckbox" :can-update="canUpdateAttendances"
                       @update-attendance="updateAttendance" @update-slot-attendance="updateSlotAttendance"
                       @add-unsubscribed-trainee="addUnsubscribedTrainee" />
                   </q-td>
@@ -204,6 +202,8 @@ export default {
     const isOtherTrainerSlotToRegularize = slot => isOtherTrainerSlot(slot) &&
       SLOT_STATUSES_TO_REGULARIZE.includes(slotInfosById.value[slot._id].status);
 
+    const isSlotExpandable = slot => !!slot.startDate && !isOtherTrainerSlot(slot);
+
     const getSlotStatusLabel = (slot) => {
       const { status, attendancesCount, concernedCount, missingCount } = slotInfosById.value[slot._id];
       const { label } = SLOT_ATTENDANCE_STATUS[status];
@@ -270,7 +270,6 @@ export default {
         align: 'left',
         field: getSlotStatusLabel,
         style: 'width: 220px; min-width: 220px',
-        headerStyle: 'width: 220px; min-width: 220px',
       },
       { name: 'actions', label: '', align: 'right', field: '' },
     ];
@@ -281,10 +280,14 @@ export default {
       return CompaniDate(b.startDate).isAfter(a.startDate) ? 1 : -1;
     }));
 
-    const getInitialExpandedSlotIds = () => sortedSlots.value
-      .filter(slot => [NOT_SIGNED, PARTIALLY_SIGNED].includes(slotInfosById.value[slot._id].status) &&
-        !isOtherTrainerSlot(slot))
-      .map(slot => slot._id);
+    const getInitialExpandedSlotIds = () => {
+      if (isClientInterface) return [];
+
+      return slots.value
+        .filter(slot => [NOT_SIGNED, PARTIALLY_SIGNED].includes(slotInfosById.value[slot._id].status) &&
+          isSlotExpandable(slot))
+        .map(slot => slot._id);
+    };
 
     const expandedSlotIds = ref(getInitialExpandedSlotIds());
 
@@ -314,10 +317,8 @@ export default {
 
     const isToRegularize = slot => !isOtherTrainerSlot(slot) && SLOT_STATUSES_TO_REGULARIZE.includes(getStatus(slot));
 
-    const datedSlotIds = computed(() => slots.value.filter(slot => slot.startDate).map(slot => slot._id));
-
     const updateExpandedSlotIds = (slotIds) => {
-      expandedSlotIds.value = slotIds.filter(id => datedSlotIds.value.includes(id));
+      expandedSlotIds.value = slotIds.filter(id => isSlotExpandable(slots.value.find(slot => slot._id === id)));
     };
 
     const isInSlotsToHandleTable = (slot) => {
@@ -391,9 +392,9 @@ export default {
       slotsSections,
       // Methods
       getToggleSlotsLabel,
-      updateExpandedSlotIds,
       isUpcoming,
-      isOtherTrainerSlot,
+      isSlotExpandable,
+      updateExpandedSlotIds,
       canEditSlot,
       getSlotStatusClass,
       getSlotStatusTooltip,
