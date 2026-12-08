@@ -291,6 +291,7 @@ export const TRAINER_ROLE_UPDATE = 'trainer_role_update';
 export const COURSE_INTERRUPTION = 'course_interruption';
 export const COURSE_RESTART = 'course_restart';
 export const SLOT_RESTRICTION = 'slot_restriction';
+export const STUDY_TRACK_EDITION = 'study_track_edition';
 
 // MEDIA UPLOAD
 export const UPLOAD_IMAGE = 'image';
