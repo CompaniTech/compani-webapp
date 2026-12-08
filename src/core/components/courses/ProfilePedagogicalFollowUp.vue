@@ -15,6 +15,8 @@
         </div>
       </div>
     </q-card>
+    <study-track-progress v-if="isSingleCourse && course.studyTrack" :study-track="course.studyTrack"
+      :attendances="attendances" :slots="course.slots" :elearning="learners[0]" :effective-month="effectiveMonth" />
     <attendance-indicators v-if="displayIndicators" :course="course" :attendances="attendances" />
     <course-step-list ref="courseStepList" :course="course" :is-rof-or-vendor-admin="isRofOrVendorAdmin"
       :can-update="canUpdateAttendances" :slot-in-attendance-sheet="slotInAttendanceSheet" @refresh="refreshCourse"
@@ -153,6 +155,7 @@ import QuestionnaireQRCodeCell from '@components/courses/QuestionnaireQRCodeCell
 import CompletionCertificateTable from '@components/table/CompletionCertificateTable';
 import CourseStepList from '@components/courses/CourseStepList';
 import AttendanceIndicators from '@components/courses/AttendanceIndicators';
+import StudyTrackProgress from '@components/courses/StudyTrackProgress';
 import {
   E_LEARNING,
   SHORT_DURATION_H_MM,
@@ -198,6 +201,7 @@ export default {
     'elearning-follow-up-table': ElearningFollowUpTable,
     'attendance-sheet-table': AttendanceSheetTable,
     'attendance-indicators': AttendanceIndicators,
+    'study-track-progress': StudyTrackProgress,
     'ni-expanding-table': ExpandingTable,
     'questionnaire-answers-cell': QuestionnaireAnswersCell,
     'ni-bi-color-button': BiColorButton,
