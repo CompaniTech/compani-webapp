@@ -19,6 +19,8 @@ import BlendedCourseProfileHeader from '@components/courses/BlendedCourseProfile
 import ProfilePedagogicalFollowUp from '@components/courses/ProfilePedagogicalFollowUp';
 import { useCourses } from '@composables/courses';
 import { composeCourseName } from '@helpers/courses';
+import { SINGLE } from '@data/constants';
+import { formatIdentity } from '@helpers/utils';
 
 export default {
   name: 'BlendedCourseProfile',
@@ -63,7 +65,9 @@ export default {
     const { headerInfo } = useCourses(course);
 
     watch(course, () => {
-      courseName.value = composeCourseName(course.value, get(loggedUser.value, 'role.holding'));
+      if (course.value.type === SINGLE) {
+        courseName.value = `${formatIdentity(course.value.trainees[0].identity, 'FL')} - ${course.value.tradeName}`;
+      } else courseName.value = composeCourseName(course.value, get(loggedUser.value, 'role.holding'));
     });
 
     const refreshCourse = async () => {
@@ -76,7 +80,9 @@ export default {
 
     const created = async () => {
       if (!course.value) await refreshCourse();
-      courseName.value = composeCourseName(course.value, get(loggedUser.value, 'role.holding'));
+      if (course.value.type === SINGLE) {
+        courseName.value = `${formatIdentity(course.value.trainees[0].identity, 'FL')} - ${course.value.tradeName}`;
+      } else courseName.value = composeCourseName(course.value, get(loggedUser.value, 'role.holding'));
     };
 
     created();
