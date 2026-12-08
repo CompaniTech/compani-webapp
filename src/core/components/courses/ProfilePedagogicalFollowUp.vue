@@ -1,5 +1,9 @@
 <template>
   <div>
+    <div v-if="!course.slots.length && isVendorInterface && isRofOrVendorAdmin" class="row gutter-profile">
+      <ni-date-input class="col-xs-12 col-md-6" caption="Date de démarrage souhaitée"
+        v-model="estimatedStartDate" @blur="updateEstimatedStartDate" :disable="isArchived" />
+    </div>
     <q-card v-if="isSingleCourse" class="q-mt-lg q-pa-md row items-center">
       <div class="text-weight-bold text-subtitle1">
         Mois effectif : {{ effectiveMonth ? `M${effectiveMonth}` : '—' }}
@@ -11,8 +15,12 @@
         </div>
       </div>
     </q-card>
+    <attendance-indicators v-if="displayIndicators" :course="course" :attendances="attendances" />
+    <course-step-list ref="courseStepList" :course="course" :is-rof-or-vendor-admin="isRofOrVendorAdmin"
+      :can-update="canUpdateAttendances" :slot-in-attendance-sheet="slotInAttendanceSheet" @refresh="refreshCourse"
+      :learners="learners" :loading="courseLoading" @update:attendances="setAttendances" />
     <div class="q-mt-lg q-mb-xl">
-      <p class="text-weight-bold">Émargements</p>
+      <p class="text-weight-bold">Feuilles d'émargements</p>
       <div v-if="isIntraOrIntraHoldingOrVendor" class="q-mb-md">
         <ni-banner v-if="followUpDisabled">
           <template #message>
@@ -23,7 +31,8 @@
         <ni-bi-color-button icon="file_download" label="Feuilles d'émargement vierges" size="16px"
           :disable="disableAttendanceSheetDownload || isArchived" @click="validateAttendanceSheetDownload" />
       </div>
-      <attendance-table :course="course" />
+      <attendance-sheet-table :course="course" :can-update="canUpdateAttendances"
+        @refresh-attendances="refreshAttendances" @update-slot-in-attendance-sheet="setSlotInAttendanceSheet" />
     </div>
     <div v-if="areQuestionnaireVisible" class="q-mb-xl">
       <p class="text-weight-bold">Questionnaires</p>
@@ -57,8 +66,8 @@
         </router-link>
       </div>
     </div>
-    <elearning-follow-up-table v-if="courseHasElearningStep" :learners="learners" :loading="learnersLoading"
-      class="q-mb-xl" is-blended />
+    <elearning-follow-up-table v-if="courseHasElearningStep && !isSingleCourse" :learners="learners"
+      :loading="learnersLoading" class="q-mb-xl" is-blended />
     <div class="q-mb-sm">
       <p class="text-weight-bold" v-if="!isMonthlyCertificateMode || canReadCompletionCertificate">
         Attestations / Certificats de réalisation
@@ -121,7 +130,7 @@ import { subject } from '@casl/ability';
 import get from 'lodash/get';
 import pick from 'lodash/pick';
 import groupBy from 'lodash/groupBy';
-import { computed, ref, toRefs } from 'vue';
+import { computed, ref, toRefs, useTemplateRef } from 'vue';
 import { useStore } from 'vuex';
 import { useRouter } from 'vue-router';
 import useVuelidate from '@vuelidate/core';
@@ -132,15 +141,18 @@ import Courses from '@api/Courses';
 import Attendances from '@api/Attendances';
 import Questionnaires from '@api/Questionnaires';
 import { NotifyNegative, NotifyPositive, NotifyWarning } from '@components/popup/notify';
-import AttendanceTable from '@components/table/AttendanceTable';
+import AttendanceSheetTable from '@components/table/AttendanceSheetTable';
 import ExpandingTable from '@components/table/ExpandingTable';
 import ElearningFollowUpTable from '@components/courses/ElearningFollowUpTable';
 import QuestionnaireAnswersCell from '@components/courses/QuestionnaireAnswersCell';
 import BiColorButton from '@components/BiColorButton';
 import Banner from '@components/Banner';
+import DateInput from '@components/form/DateInput';
 import PrimaryButton from '@components/PrimaryButton';
 import QuestionnaireQRCodeCell from '@components/courses/QuestionnaireQRCodeCell';
 import CompletionCertificateTable from '@components/table/CompletionCertificateTable';
+import CourseStepList from '@components/courses/CourseStepList';
+import AttendanceIndicators from '@components/courses/AttendanceIndicators';
 import {
   E_LEARNING,
   SHORT_DURATION_H_MM,
@@ -175,7 +187,7 @@ import {
 } from '@helpers/utils';
 import { composeCourseName, formatSlotSchedule, isInterrupted } from '@helpers/courses';
 import { downloadZip } from '@helpers/file';
-import { defineAbilitiesForCourse } from '@helpers/ability';
+import { defineAbilitiesFor, defineAbilitiesForCourse } from '@helpers/ability';
 import { useCourses } from '@composables/courses';
 import { useTraineeFollowUp } from '@composables/traineeFollowUp';
 import { useCompletionCertificates } from '@composables/completionCertificates';
@@ -184,15 +196,18 @@ export default {
   name: 'ProfilePedagogicalFollowUp',
   components: {
     'elearning-follow-up-table': ElearningFollowUpTable,
-    'attendance-table': AttendanceTable,
+    'attendance-sheet-table': AttendanceSheetTable,
+    'attendance-indicators': AttendanceIndicators,
     'ni-expanding-table': ExpandingTable,
     'questionnaire-answers-cell': QuestionnaireAnswersCell,
     'ni-bi-color-button': BiColorButton,
     'ni-banner': Banner,
+    'ni-date-input': DateInput,
     'ni-questionnaire-qrcode-cell': QuestionnaireQRCodeCell,
     'completion-certificate-table': CompletionCertificateTable,
     'ni-primary-button': PrimaryButton,
     'completion-certificate-addition-modal': CompletionCertificateAdditionModal,
+    'course-step-list': CourseStepList,
   },
   props: {
     profileId: { type: String, required: true },
@@ -239,6 +254,10 @@ export default {
     const modalLoading = ref(false);
 
     const course = computed(() => $store.state.course.course);
+    const estimatedStartDate = ref(course.value.estimatedStartDate);
+    const attendances = ref([]);
+    const slotInAttendanceSheet = ref({});
+    const courseStepList = useTemplateRef('courseStepList');
 
     const loggedUser = computed(() => $store.state.main.loggedUser);
 
@@ -255,10 +274,29 @@ export default {
       isVendorInterface,
       isSingleCourse,
       effectiveMonth,
+      courseLoading,
+      refreshCourse,
     } = useCourses(course);
     const { learners, getFollowUp, learnersLoading } = useTraineeFollowUp(profileId);
 
     const isRofOrVendorAdmin = computed(() => [VENDOR_ADMIN, TRAINING_ORGANISATION_MANAGER].includes(vendorRole.value));
+
+    const canUpdateAttendances = computed(() => {
+      const ability = defineAbilitiesFor(pick(loggedUser.value, ['role', 'company', '_id', 'sector']));
+
+      return ability.can('update', 'course_pedagogical_follow_up');
+    });
+
+    const isLastSlotStarted = computed(() => {
+      if (course.value.slotsToPlan.length || !course.value.slots.length) return false;
+
+      const sortedSlots = [...course.value.slots].sort(descendingSortBy('startDate'));
+
+      return CompaniDate().isSameOrAfter(sortedSlots[0].startDate);
+    });
+
+    const displayIndicators = computed(() => !isClientInterface && isRofOrVendorAdmin.value &&
+      isLastSlotStarted.value && !!course.value.trainees.length);
 
     const courseStatus = computed(() => {
       if (isArchived.value) return { label: 'Archivée', class: '' };
@@ -273,6 +311,12 @@ export default {
 
     const areQuestionnaireVisible = computed(() => (!isClientInterface && !isSingleCourse.value &&
       (areQuestionnaireAnswersVisible.value || areQuestionnaireQRCodeVisible.value)));
+
+    const setAttendances = (value) => { attendances.value = value; };
+
+    const setSlotInAttendanceSheet = (value) => { slotInAttendanceSheet.value = value; };
+
+    const refreshAttendances = () => courseStepList.value.refreshCourseAttendances();
 
     const courseHasElearningStep = computed(() => course.value.subProgram.steps.some(step => step.type === E_LEARNING));
 
@@ -600,6 +644,21 @@ export default {
       }
     };
 
+    const updateEstimatedStartDate = async () => {
+      try {
+        if (course.value.estimatedStartDate === estimatedStartDate.value) return;
+
+        await Courses.update(profileId.value, { estimatedStartDate: estimatedStartDate.value });
+        NotifyPositive('Modification enregistrée.');
+
+        await refreshCourse();
+      } catch (e) {
+        console.error(e);
+        estimatedStartDate.value = course.value.estimatedStartDate;
+        NotifyNegative('Erreur lors de la modification.');
+      }
+    };
+
     const created = async () => {
       const promises = [getFollowUp()];
       if (!isSingleCourse.value) {
@@ -649,8 +708,15 @@ export default {
       completionCertificateAdditionModal,
       newCompletionCertificate,
       modalLoading,
+      courseLoading,
       disableButton,
+      estimatedStartDate,
+      attendances,
+      slotInAttendanceSheet,
+      courseStepList,
       // Computed
+      canUpdateAttendances,
+      displayIndicators,
       course,
       courseHasElearningStep,
       disableDownloadCompletionCertificates,
@@ -689,6 +755,11 @@ export default {
       addCompletionCertificate,
       generateCompletionCertificate,
       validateCompletionCertificateDeletion,
+      updateEstimatedStartDate,
+      refreshCourse,
+      setAttendances,
+      setSlotInAttendanceSheet,
+      refreshAttendances,
     };
   },
 };
