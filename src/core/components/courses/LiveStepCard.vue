@@ -269,9 +269,9 @@ export default {
         label: 'Statut',
         align: 'left',
         field: getSlotStatusLabel,
-        style: 'width: 220px; min-width: 220px',
+        style: 'width: 220px',
       },
-      { name: 'actions', label: '', align: 'right', field: '' },
+      { name: 'actions', label: '', align: 'right', field: '', width: '20px' },
     ];
 
     const sortedSlots = computed(() => [...slots.value].sort((a, b) => {
