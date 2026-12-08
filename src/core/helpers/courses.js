@@ -9,7 +9,6 @@ import {
   END_OF_COURSE,
   SELF_POSITIONNING,
   TRAINER_ROLE_OPTIONS,
-  PRESENT,
   MISSING,
   SINGLE,
   IN_PROGRESS,
@@ -118,8 +117,8 @@ const getSlotAttendanceStatus = (slot, attendancesCount, concernedCount, sheetSt
 
 export const getSlotAttendanceInfos = (slot, attendances, slotInAttendanceSheet, course) => {
   const concernedTraineeIds = slot.trainees || course.trainees.map(t => t._id);
-  const filledAttendances = attendances.filter(a => a.courseSlot === slot._id &&
-    [PRESENT, MISSING].includes(a.status) && concernedTraineeIds.includes(a.trainee));
+  const filledAttendances = attendances
+    .filter(a => a.courseSlot === slot._id && concernedTraineeIds.includes(a.trainee));
   const attendancesCount = filledAttendances.length;
   const concernedCount = concernedTraineeIds.length;
   const missingCount = filledAttendances.filter(a => a.status === MISSING).length;
