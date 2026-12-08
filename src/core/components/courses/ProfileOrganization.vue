@@ -23,7 +23,7 @@
             <p class="input-caption">Parcours type</p>
             <div class="row items-center">
               <p class="text-weight-bold q-mb-none q-mr-md">{{ studyTrackName }}</p>
-              <ni-secondary-button label="Visualiser le parcours type" icon="visibility"
+              <ni-secondary-button label="Visualiser le parcours" icon="visibility"
                 @click="openStudyTrackVisualisationModal(course)" />
             </div>
           </div>

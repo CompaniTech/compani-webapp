@@ -1,9 +1,9 @@
 <template>
   <ni-modal :model-value="modelValue" @hide="hide" @update:model-value="input" container-class="modal-container-lg">
     <template #title>
-      {{ isEdition ? 'Modifier le' : 'Créer un' }} <span class="text-weight-bold">parcours type</span>
+      {{ isEdition ? 'Modifier le' : 'Créer un' }} <span class="text-weight-bold">parcours</span>
     </template>
-    <ni-input v-if="isNameDisplayed" in-modal :model-value="studyTrack.name" caption="Nom du parcours type"
+    <ni-input v-if="isNameDisplayed" in-modal :model-value="studyTrack.name" caption="Nom du parcours"
       required-field :error="validations.name.$error" :error-message="REQUIRED_LABEL" @blur="validations.name.$touch"
       @update:model-value="updateName($event.trim())" />
     <study-track-table :study-track="studyTrack" :validations="validations" :show-errors="showErrors"
@@ -11,7 +11,7 @@
       @update:has-modifications="hasModifications = $event" />
     <template #footer>
       <q-btn no-caps class="full-width modal-btn" color="primary" :icon-right="isEdition ? 'edit' : 'add'"
-        :loading="loading" :label="isEdition ? 'Modifier le parcours type' : 'Créer le parcours type'"
+        :loading="loading" :label="isEdition ? 'Modifier le parcours' : 'Créer le parcours type'"
         @click="submit" />
     </template>
   </ni-modal>

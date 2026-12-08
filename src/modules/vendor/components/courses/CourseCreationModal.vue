@@ -74,7 +74,7 @@
           <q-checkbox :model-value="!!newCourse.studyTrack.isReusable" dense class="q-mb-md"
             label="Rendre ce parcours modifié réutilisable pour d'autres formations"
             @update:model-value="updateStudyTrack($event, 'isReusable')" />
-          <ni-input v-if="newCourse.studyTrack.isReusable" in-modal required-field caption="Nom du parcours type"
+          <ni-input v-if="newCourse.studyTrack.isReusable" in-modal required-field caption="Nom du parcours"
             :model-value="newCourse.studyTrack.name" :error="validations.studyTrack.name.$error"
             :error-message="studyTrackNameError" @blur="validations.studyTrack.name.$touch"
             @update:model-value="updateStudyTrack($event.trim(), 'name')" />

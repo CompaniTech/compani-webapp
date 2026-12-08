@@ -164,13 +164,13 @@ export const useStudyTrackEdition = (modalLoading, refreshProgram, isNameRequire
 
       modalLoading.value = true;
       await StudyTracks.update(editedStudyTrackId.value, formatPayload(editedStudyTrack.value));
-      NotifyPositive('Parcours type modifié.');
+      NotifyPositive('Parcours modifié.');
       studyTrackEditionModal.value = false;
       await refreshProgram();
     } catch (e) {
       console.error(e);
       if (e.data && [403, 409].includes(e.data.statusCode) && e.data.message) return NotifyWarning(e.data.message);
-      NotifyNegative('Erreur lors de la modification du parcours type.');
+      NotifyNegative('Erreur lors de la modification du parcours.');
     } finally {
       modalLoading.value = false;
     }

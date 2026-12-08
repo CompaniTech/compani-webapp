@@ -17,8 +17,8 @@
         </template>
       </span>
       <template v-if="reference">
-        <span>Parcours type <b>{{ formatHours(referenceTotalHours) }} h</b></span>
-        <span v-if="!modifications.length" class="modification-pill conform">Conforme au parcours initial</span>
+        <span>Parcours actuel <b>{{ formatHours(referenceTotalHours) }} h</b></span>
+        <span v-if="!modifications.length" class="modification-pill conform">Conforme au parcours actuel</span>
         <span v-for="modification in modifications" :key="modification" class="modification-pill modified">
           {{ modification }}
         </span>
@@ -304,7 +304,7 @@ export default {
           ? [quantity(modifiedMilestonesCount.value, 'jalon modifié', 'jalons modifiés')]
           : [],
         ...referenceMonthsCount.value !== columnsCount.value
-          ? [`Durée modifiée (parcours type : ${referenceMonthsCount.value} mois)`]
+          ? [`Durée modifiée (parcours actuel : ${referenceMonthsCount.value} mois)`]
           : [],
       ];
     });
