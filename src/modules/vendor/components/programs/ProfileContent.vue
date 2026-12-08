@@ -57,7 +57,8 @@
       </q-card>
       <div v-if="subProgram.status === PUBLISHED && !subProgram.isStrictlyELearning" class="row q-mb-md">
         <ni-secondary-button :label="subProgram.studyTrack ? 'Visualiser le parcours type' : 'Ajouter un parcours type'"
-          :disable="!subProgram.studyTrack && !!subProgram.archivedAt" @click="openModal(subProgram)" />
+          :disable="!subProgram.studyTrack && !!subProgram.archivedAt" @click="openModal(subProgram)"
+          :icon="subProgram.studyTrack ? 'visibility': 'add'" />
       </div>
       <q-checkbox :model-value="!!program.subPrograms[index].subjectToVat"
         label="La TVA s'applique à ce sous-programme" :disable="!!subProgram.archivedAt"

@@ -7,13 +7,39 @@
       </div>
       <ni-bi-color-button v-if="canReadHistory" class="button-history" icon="history" label="Historique"
         @click="toggleHistory" />
-      <div v-if="isIntraOrIntraHoldingOrVendor" class="row gutter-profile">
-        <ni-input caption="Informations complémentaires" v-model.trim="tmpCourse.misc"
-          @blur="updateCourse('misc')" :disable="isArchived" />
-        <q-checkbox v-if="canUpdateCertifyingTest" v-model="tmpCourse.hasCertifyingTest" class="certifying-checkbox"
-          label="La formation est certifiante" @update:model-value="updateCourse('hasCertifyingTest')"
-          :disable="!!get(course, 'certifiedTrainees.length') || isArchived" />
-      </div>
+      <q-card class="q-pa-md q-my-lg bg-copper-grey-200">
+        <p class="input-caption">Programme</p>
+        <p class="text-weight-bold">{{ course.tradeName }}</p>
+        <div v-if="!isSingleCourse">
+          <p class="input-caption">Type</p>
+          <p class="text-weight-bold">{{ courseType }}</p>
+        </div>
+        <p class="input-caption">Structure(s)</p>
+        <p class="text-weight-bold">{{ course.companies.map(c => c.name).join(', ') || '-' }}</p>
+        <div v-if="isSingleCourse">
+          <p class="input-caption">Début de contrat</p>
+          <p class="text-weight-bold">{{ contractStartDate }}</p>
+          <div v-if="isRofOrVendorAdmin && course.studyTrack">
+            <p class="input-caption">Parcours type</p>
+            <div class="row items-center">
+              <p class="text-weight-bold q-mb-none q-mr-md">{{ studyTrackName }}</p>
+              <ni-secondary-button label="Visualiser le parcours" icon="visibility"
+                @click="openStudyTrackVisualisationModal(course)" />
+            </div>
+          </div>
+        </div>
+        <div v-else>
+          <p class="input-caption">Lieux</p>
+          <p class="text-weight-bold">{{ slotsAddresses }}</p>
+          <div v-if="isIntraOrIntraHoldingOrVendor" class="row gutter-profile">
+            <ni-input caption="Informations complémentaires" v-model.trim="tmpCourse.misc" @blur="updateCourse('misc')"
+              :disable="isArchived" />
+            <q-checkbox v-if="canUpdateCertifyingTest" v-model="tmpCourse.hasCertifyingTest" class="certifying-checkbox"
+              label="La formation est certifiante" @update:model-value="updateCourse('hasCertifyingTest')"
+              :disable="!!get(course, 'certifiedTrainees.length') || isArchived" />
+          </div>
+        </div>
+      </q-card>
       <div class="row justify-between align-center q-mt-md">
         <p class="text-weight-bold">Interlocuteurs</p>
         <ni-secondary-button v-if="canUpdateInterlocutor" icon="edit" class="q-mb-lg"
@@ -163,6 +189,14 @@
       @submit="updateContact" :validations="v$.tmpContactId" :loading="contactModalLoading"
       @hide="resetContactAddition" :contact-options="contactOptions" />
 
+    <study-track-edition-modal :model-value="studyTrackEditionModal" v-model:study-track="editedStudyTrack"
+      :type="EDITION" :validations="studyTrackValidations.editedStudyTrack" :loading="studyTrackModalLoading"
+      :effective-month="effectiveMonth" :reference="studyTrackReference" @submit="editStudyTrack"
+      @update:model-value="confirmStudyTrackEditionClose" @hide="resetStudyTrackEditionModal" />
+
+    <study-track-visualisation-modal v-model="studyTrackVisualisationModal" :study-track="editedStudyTrack"
+      :disable-edition="isEditionDisabled" @edit="openStudyTrackEditionModal" />
+
     <interlocutor-modal v-model="tutorModal" v-model:interlocutor="tmpInterlocutorId" :validations="v$.tutor"
       @submit="validateTutorAddition" :loading="interlocutorModalLoading" @hide="resetInterlocutor(TUTOR)"
       :label="interlocutorLabel" :interlocutors-options="traineesOptions" display-no-options-slot
@@ -192,6 +226,7 @@ import CourseHistories from '@api/CourseHistories';
 import Roles from '@api/Roles';
 import Courses from '@api/Courses';
 import TrainingContracts from '@api/TrainingContracts';
+import StudyTracks from '@api/StudyTracks';
 import Input from '@components/form/Input';
 import Button from '@components/Button';
 import SlotContainer from '@components/courses/SlotContainer';
@@ -209,6 +244,8 @@ import { NotifyPositive, NotifyNegative, NotifyWarning } from '@components/popup
 import BiColorButton from '@components/BiColorButton';
 import SecondaryButton from '@components/SecondaryButton';
 import LearnerCreationModal from '@components/courses/LearnerCreationModal';
+import StudyTrackEditionModal from 'src/modules/vendor/components/programs/StudyTrackEditionModal';
+import StudyTrackVisualisationModal from 'src/modules/vendor/components/programs/StudyTrackVisualisationModal';
 import {
   INTER_B2B,
   VENDOR_ADMIN,
@@ -222,6 +259,7 @@ import {
   INTRA,
   DEFAULT_AVATAR,
   DD_MM,
+  DD_MM_YYYY,
   HH_MM,
   COURSE,
   EDITION,
@@ -245,8 +283,10 @@ import {
 import { downloadZip, downloadFile } from '@helpers/file';
 import CompaniDate from '@helpers/dates/companiDates';
 import { descendingSortBy, ascendingSortBy } from '@helpers/dates/utils';
+import { getStudyTrackReference } from '@helpers/studyTracks';
 import { strictPositiveNumber, integerNumber } from '@helpers/vuelidateCustomVal';
 import { useCourses } from '@composables/courses';
+import { useStudyTrackEdition } from 'src/modules/vendor/composables/StudyTrackEdition';
 import { useLearnersCreation } from '@composables/learnersCreation';
 import { useAttendances } from '@composables/attendances';
 import { useAttendanceSheets } from '@composables/attendanceSheets';
@@ -257,6 +297,8 @@ export default {
     profileId: { type: String, required: true },
   },
   components: {
+    'study-track-edition-modal': StudyTrackEditionModal,
+    'study-track-visualisation-modal': StudyTrackVisualisationModal,
     'ni-input': Input,
     'ni-slot-container': SlotContainer,
     'ni-trainee-container': TraineeContainer,
@@ -332,6 +374,8 @@ export default {
     const SALES_REPRESENTATIVE = 'salesRepresentative';
     const urlAndroid = 'https://bit.ly/3en5OkF';
     const urlIos = 'https://apple.co/33kKzcU';
+    const studyTrackName = ref('');
+    const studyTrackList = ref(null);
 
     const course = computed(() => $store.state.course.course);
 
@@ -348,6 +392,8 @@ export default {
       disableAttendanceSheetDownload,
       isIntraCourse,
       isSingleCourse,
+      effectiveMonth,
+      courseType,
     } = useCourses(course);
 
     const refreshTraineeTable = async () => {
@@ -397,6 +443,18 @@ export default {
     const loggedUserIsTrainer = computed(() => vendorRole.value === TRAINER);
 
     const isRofOrVendorAdmin = computed(() => [VENDOR_ADMIN, TRAINING_ORGANISATION_MANAGER].includes(vendorRole.value));
+
+    const slotsAddresses = computed(() => [...new Set(
+      (course.value.slots || []).map(s => get(s, 'address.fullAddress')).filter(Boolean)
+    )].join(', ') || '-');
+
+    const contractStartDate = computed(() => {
+      if (!trainingContracts.value.length) return '-';
+
+      const [firstContract] = [...trainingContracts.value].sort(ascendingSortBy('startDate'));
+
+      return CompaniDate(firstContract.startDate).format(DD_MM_YYYY);
+    });
 
     const hasHoldingRole = computed(() => !!get(loggedUser.value, 'role.holding'));
 
@@ -616,6 +674,45 @@ export default {
         courseLoading.value = false;
       }
     };
+
+    const studyTrackModalLoading = ref(false);
+    const {
+      studyTrackEditionModal,
+      studyTrackVisualisationModal,
+      editedStudyTrack,
+      isEditionDisabled,
+      reference: studyTrackReference,
+      v$: studyTrackValidations,
+      openStudyTrackEditionModal,
+      openStudyTrackVisualisationModal,
+      confirmStudyTrackEditionClose,
+      resetStudyTrackEditionModal,
+      editStudyTrack,
+    } = useStudyTrackEdition(studyTrackModalLoading, refreshCourse, false);
+
+    const getStudyTrackName = async () => {
+      const { studyTrack } = course.value;
+      const monthsCount = get(studyTrack, 'detailsPerStep[0].durations.length') ||
+        get(studyTrack, 'eLearningDurations.length');
+      if (studyTrack.name) return `${studyTrack.name} - ${monthsCount} mois`;
+      let name = 'Parcours personnalisé';
+      try {
+        if (!studyTrackList.value) {
+          studyTrackList.value = await StudyTracks.list({ subProgram: studyTrack.subProgram });
+        }
+        const reference = getStudyTrackReference(studyTrack, studyTrackList.value);
+        if (reference) name = reference.name;
+      } catch (e) {
+        console.error(e);
+      }
+      return `${name} - ${monthsCount} mois`;
+    };
+
+    watch(
+      () => course.value.studyTrack,
+      async (studyTrack) => { studyTrackName.value = studyTrack ? await getStudyTrackName() : ''; },
+      { immediate: true }
+    );
 
     const formatInterlocutorOption = interlocutor => ({
       value: interlocutor._id,
@@ -1296,6 +1393,24 @@ export default {
       course,
       v$,
       isRofOrVendorAdmin,
+      effectiveMonth,
+      courseType,
+      EDITION,
+      studyTrackModalLoading,
+      studyTrackEditionModal,
+      editedStudyTrack,
+      studyTrackValidations,
+      slotsAddresses,
+      contractStartDate,
+      studyTrackName,
+      studyTrackReference,
+      studyTrackVisualisationModal,
+      isEditionDisabled,
+      openStudyTrackVisualisationModal,
+      openStudyTrackEditionModal,
+      confirmStudyTrackEditionClose,
+      resetStudyTrackEditionModal,
+      editStudyTrack,
       hasHoldingRole,
       canEditSlots,
       filteredMessageTypeOptions,

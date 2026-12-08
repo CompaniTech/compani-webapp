@@ -24,6 +24,7 @@ import ProfilePedagogicalFollowUp from '@components/courses/ProfilePedagogicalFo
 import { VENDOR_ADMIN, TRAINING_ORGANISATION_MANAGER, SINGLE } from '@data/constants';
 import { composeCourseName } from '@helpers/courses';
 import { useCourses } from '@composables/courses';
+import { formatIdentity } from '@helpers/utils';
 
 export default {
   name: 'BlendedCourseProfile',
@@ -91,7 +92,9 @@ export default {
     const { headerInfo } = useCourses(course);
 
     watch(course, () => {
-      courseName.value = composeCourseName(course.value, true);
+      if (course.value.type === SINGLE) {
+        courseName.value = `${formatIdentity(course.value.trainees[0].identity, 'FL')} - ${course.value.tradeName}`;
+      } else courseName.value = composeCourseName(course.value, true);
     });
 
     const refreshCourse = async () => {
@@ -130,7 +133,9 @@ export default {
 
     const created = async () => {
       if (!course.value) await refreshCourse();
-      courseName.value = composeCourseName(course.value, true);
+      if (course.value.type === SINGLE) {
+        courseName.value = `${formatIdentity(course.value.trainees[0].identity, 'FL')} - ${course.value.tradeName}`;
+      } else courseName.value = composeCourseName(course.value, true);
     };
 
     created();

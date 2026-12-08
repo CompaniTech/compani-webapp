@@ -66,7 +66,7 @@ export const useCourseCreation = (newCourse, activeCourses, archivedCourses, v$)
       if (payload.isReusable) await refreshStudyTracks();
     } catch (e) {
       console.error(e);
-      NotifyNegative('La formation a été créée, mais son parcours type n\'a pas pu être enregistré.');
+      NotifyNegative('La formation a été créée, mais son parcours n\'a pas pu être enregistré.');
     }
   };
 

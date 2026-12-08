@@ -1,7 +1,9 @@
 <template>
   <ni-modal :model-value="modelValue" @hide="hide" @update:model-value="input" container-class="modal-container-lg">
     <template #title>
-      <span class="text-weight-bold">Parcours type : {{ studyTrack.name }}</span>
+      <span class="text-weight-bold">
+        Parcours<template v-if="studyTrack.name"> type : {{ studyTrack.name }}</template>
+      </span>
       <q-btn flat round dense size="m" color="primary" icon="edit" class="q-ml-sm" :disable="disableEdition"
         @click="edit" />
     </template>

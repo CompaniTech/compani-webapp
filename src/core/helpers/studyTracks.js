@@ -32,3 +32,23 @@ export const studyTrackValidation = (isNameRequired = false, getUsedNames = () =
     uniqueLabels: milestones => new Set(milestones.map(m => m.label)).size === milestones.length,
   },
 });
+
+const getComparableContent = studyTrack => JSON.stringify({
+  details: (studyTrack.detailsPerStep || [])
+    .map(d => ({ step: d.step._id, durations: d.durations, targets: [...(d.targets || [])].sort() }))
+    .sort((a, b) => a.step.localeCompare(b.step)),
+  eLearningDurations: studyTrack.eLearningDurations || [],
+  milestones: (studyTrack.milestones || [])
+    .map(m => ({ month: m.month, label: m.label, targets: [...m.targets].sort() }))
+    .sort((a, b) => a.month - b.month || a.label.localeCompare(b.label)),
+});
+
+export const getStudyTrackReference = (studyTrack, references) => {
+  const sameContent = references
+    .filter(c => c.subProgram === studyTrack.subProgram)
+    .filter(c => getComparableContent(c) === getComparableContent(studyTrack));
+
+  return sameContent.find(c => c.isDefault) ||
+    sameContent.filter(c => c.isReusable).sort((a, b) => a.createdAt.localeCompare(b.createdAt))[0] ||
+    null;
+};
