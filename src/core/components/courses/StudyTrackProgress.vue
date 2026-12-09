@@ -2,7 +2,7 @@
   <q-card class="q-mt-lg q-pa-md">
     <div class="highlight-row highlight-card q--avoid-card-border global-progress-banner" :class="globalProgressClass">
       <span class="text-weight-bold text-subtitle1">Avancement pédagogique global</span>
-      <span class="highlight-value global-progress" :class="{ 'text-secondary': globalRatio > 1 }">
+      <span class="highlight-value text-primary" :class="{ 'text-secondary': globalRatio > 1 }">
         {{ globalProgress }}
       </span>
     </div>
@@ -16,7 +16,7 @@
         <div class="expected-marker" :style="{ left: `${step.expectedProgress}%` }" />
       </div>
       <p class="text-caption q-mb-none" :class="{ 'text-secondary': step.isOverrun }">
-        <template v-if="step.effectiveDuration > step.totalDuration">
+        <template v-if="step.isOverrun">
           {{ formatHours(step.effectiveDuration - step.totalDuration) }} <b>de dépassement</b>
         </template>
         <template v-else>{{ formatHours(step.totalDuration - step.effectiveDuration) }} <b>restantes</b></template> ·
@@ -129,7 +129,6 @@ export default {
       if (!eLearningDurations) return null;
 
       return formatProgress({
-        _id: 'e_learning',
         name: 'E-learning',
         durations: eLearningDurations,
         effectiveDuration: theoreticalElearningDuration.value,
@@ -149,8 +148,6 @@ export default {
     const isCourseOverrun = computed(() => !remainingDuration.value && overrunDuration.value > 0);
 
     const globalRatio = computed(() => {
-      if (!effectiveMonth.value || !expectedProgressByStep.value.length) return null;
-
       const stepsWithRatio = expectedProgressByStep.value.filter(s => s.ratio !== null).map(s => s.ratio);
       return stepsWithRatio.length ? sum(stepsWithRatio) / stepsWithRatio.length : null;
     });
@@ -201,8 +198,6 @@ export default {
 .global-progress-banner
   margin-bottom: 16px
   padding: 12px 16px
-.global-progress
-  color: $primary
 .progress-on-track
   background-color: $green-100
 .progress-slightly-late
