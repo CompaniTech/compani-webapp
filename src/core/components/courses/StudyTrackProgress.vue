@@ -25,11 +25,11 @@
       </p>
     </div>
     <div class="highlight-row highlight-card q--avoid-card-border q-pa-md q-mb-md"
-      :class="{ 'text-secondary': remainingDuration < 0 }">
+      :class="{ 'text-secondary': isCourseOverrun }">
       <span class="text-weight-bold text-subtitle1">
-        {{ remainingDuration < 0 ? 'Dépassement sur le parcours' : 'Heures restantes à réaliser' }}
+        {{ isCourseOverrun ? 'Dépassement sur le parcours' : 'Heures restantes à réaliser' }}
       </span>
-      <span class="highlight-value">{{ formatHours(Math.abs(remainingDuration)) }}</span>
+      <span class="highlight-value">{{ formatHours(isCourseOverrun ? overrunDuration : remainingDuration) }}</span>
     </div>
     <template v-if="expectedElearningProgress">
       <q-separator size="4px" class="q-my-xl" />
@@ -102,7 +102,7 @@ export default {
       const expectedDuration = sum(row.durations.slice(0, effectiveMonth.value || 0));
       const { effectiveDuration } = row;
       // Nothing expected yet: the step is on schedule
-      const ratio = expectedDuration ? effectiveDuration / expectedDuration : 1;
+      const ratio = expectedDuration ? effectiveDuration / expectedDuration : null;
 
       return {
         ...row,
@@ -110,7 +110,7 @@ export default {
         expectedDuration,
         ratio,
         isOverrun: effectiveDuration > totalDuration,
-        progressRatio: `${Math.round(ratio * 100)} % du rythme`,
+        progressRatio: ratio !== null ? `${Math.round(ratio * 100)} % du rythme` : 'pas encore démarré',
         progress: totalDuration ? Math.min(effectiveDuration / totalDuration, 1) : 0,
         expectedProgress: totalDuration ? Math.min(expectedDuration / totalDuration, 1) * 100 : 0,
       };
@@ -136,15 +136,23 @@ export default {
       });
     });
 
+    // Hours left are counted step by step: an overrun on a step does not make up for the hours left on another one
     const remainingDuration = computed(() => (
       sum(expectedProgressByStep.value.map(s => s.totalDuration))
-      - sum(expectedProgressByStep.value.map(s => s.effectiveDuration))
+      - sum(expectedProgressByStep.value.map(s => Math.min(s.totalDuration, s.effectiveDuration)))
     ));
+
+    const overrunDuration = computed(() => sum(
+      expectedProgressByStep.value.map(s => Math.max(s.effectiveDuration - s.totalDuration, 0))
+    ));
+
+    const isCourseOverrun = computed(() => !remainingDuration.value && overrunDuration.value > 0);
 
     const globalRatio = computed(() => {
       if (!effectiveMonth.value || !expectedProgressByStep.value.length) return null;
 
-      return sum(expectedProgressByStep.value.map(s => s.ratio)) / expectedProgressByStep.value.length;
+      const stepsWithRatio = expectedProgressByStep.value.map(s => s.ratio).filter(Boolean);
+      return sum(stepsWithRatio) / stepsWithRatio.length;
     });
 
     const globalProgress = computed(() => (
@@ -164,6 +172,8 @@ export default {
       expectedProgressByStep,
       expectedElearningProgress,
       remainingDuration,
+      overrunDuration,
+      isCourseOverrun,
       globalRatio,
       globalProgress,
       globalProgressClass,
