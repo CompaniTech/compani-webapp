@@ -81,7 +81,6 @@ export default {
         timeout.value = setTimeout(() => logIn(), 2000);
       } catch (e) {
         console.error(e);
-        if (e.status === 422) return NotifyNegative(e.data.message);
         NotifyNegative('Erreur, si le problème persiste, contactez le support technique.');
       }
     };

@@ -153,9 +153,8 @@ export default {
         NotifyPositive('Modification enregistrée.');
         newPasswordModal.value = false;
       } catch (e) {
-        console.error(e);
-        if (e.status === 422) return NotifyNegative(e.data.message);
         NotifyNegative('Erreur lors de la modification.');
+        console.error(e);
       } finally {
         loading.value = false;
       }
