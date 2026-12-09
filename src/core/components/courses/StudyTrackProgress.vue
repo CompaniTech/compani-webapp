@@ -151,8 +151,8 @@ export default {
     const globalRatio = computed(() => {
       if (!effectiveMonth.value || !expectedProgressByStep.value.length) return null;
 
-      const stepsWithRatio = expectedProgressByStep.value.map(s => s.ratio).filter(Boolean);
-      return sum(stepsWithRatio) / stepsWithRatio.length;
+      const stepsWithRatio = expectedProgressByStep.value.filter(s => s.ratio !== null).map(s => s.ratio);
+      return stepsWithRatio.length ? sum(stepsWithRatio) / stepsWithRatio.length : null;
     });
 
     const globalProgress = computed(() => (
