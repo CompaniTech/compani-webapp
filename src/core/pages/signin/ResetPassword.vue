@@ -4,7 +4,7 @@
     <div class="row justify-center q-layout-padding client-background page-container">
       <div class="col-md-6 col-xs-12">
         <p class="q-mb-lg message">Veuillez renseigner un nouveau mot de passe.</p>
-        <ni-input caption="Nouveau mot de passe (6 caractères minimum)" :error="v$.password.$error"
+        <ni-input caption="Nouveau mot de passe (8 caractères minimum)" :error="v$.password.$error"
           v-model.trim="password" @blur="v$.password.$touch" type="password"
           :error-message="passwordError(v$.password)" required-field />
         <ni-input caption="Confirmation nouveau mot de passe" :error="v$.passwordConfirm.$error"
@@ -80,8 +80,8 @@ export default {
         NotifyPositive('Mot de passe changé. Connexion en cours ...');
         timeout.value = setTimeout(() => logIn(), 2000);
       } catch (e) {
+        console.error(e);
         NotifyNegative('Erreur, si le problème persiste, contactez le support technique.');
-        console.error(e.response);
       }
     };
 
