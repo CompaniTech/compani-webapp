@@ -64,6 +64,7 @@ import { toRefs, computed } from 'vue';
 import groupBy from 'lodash/groupBy';
 import { PRESENT } from '@data/constants';
 import { getISOTotalDuration, secondsToHours } from '@helpers/dates/utils';
+import { sum } from '@helpers/utils';
 import { formatDecimal } from '@helpers/numbers';
 import CompaniDuration from '@helpers/dates/companiDurations';
 
@@ -79,16 +80,14 @@ export default {
   setup (props) {
     const { studyTrack, attendances, slots, elearning, effectiveMonth } = toRefs(props);
 
-    const sum = values => values.reduce((acc, value) => acc + value, 0);
-
     const formatHours = seconds => formatDecimal(secondsToHours(seconds), 'h');
 
-    const attendedSlotIds = computed(() => new Set(attendances.value
+    const presentSlotIds = computed(() => new Set(attendances.value
       .filter(attendance => attendance.status === PRESENT)
       .map(attendance => attendance.courseSlot)));
 
     const durationPerStep = computed(() => {
-      const attendedSlots = slots.value.filter(slot => attendedSlotIds.value.has(slot._id));
+      const attendedSlots = slots.value.filter(slot => presentSlotIds.value.has(slot._id));
 
       return Object.fromEntries(Object.entries(groupBy(attendedSlots, 'step'))
         .map(([stepId, stepSlots]) => [stepId, CompaniDuration(getISOTotalDuration(stepSlots)).asSeconds()]));
