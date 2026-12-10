@@ -148,7 +148,7 @@ export default {
     const isCourseOverrun = computed(() => !remainingDuration.value && overrunDuration.value > 0);
 
     const globalRatio = computed(() => {
-      const stepsWithRatio = expectedProgressByStep.value.filter(s => s.ratio !== null).map(s => s.ratio);
+      const stepsWithRatio = expectedProgressByStep.value.filter(s => s.ratio !== null).map(s => Math.min(s.ratio, 1));
       return stepsWithRatio.length ? sum(stepsWithRatio) / stepsWithRatio.length : null;
     });
 
