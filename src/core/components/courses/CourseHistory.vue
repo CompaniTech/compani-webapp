@@ -6,7 +6,7 @@
           {{ formatedHistory.title.pre }}
           <span class="history-type">{{ formatedHistory.title.type }}</span>
           {{ formatedHistory.title.post }}
-          <span class="history-info"> {{ formatedHistory.title.infos }}.</span>
+          <span v-if="formatedHistory.title.infos" class="history-info"> {{ formatedHistory.title.infos }}.</span>
         </div>
         <ni-button class="history-button" v-if="formatedHistory.details" color="primary" size="sm" icon="remove_red_eye"
           @click="toggleDetails" />
@@ -43,6 +43,7 @@ import {
   COURSE_INTERRUPTION,
   COURSE_RESTART,
   SLOT_RESTRICTION,
+  STUDY_TRACK_EDITION,
 } from '@data/constants';
 import Button from '@components/Button';
 import CompaniDate from '@helpers/dates/companiDates';
@@ -244,6 +245,12 @@ export default {
       infos: CompaniDate(courseHistory.value.interruptionDate).format(DD_MM_YYYY),
     });
 
+    const getStudyTrackEditionTitle = () => ({
+      pre: 'Modification du',
+      type: 'parcours',
+      post: 'de la formation.',
+    });
+
     const getSlotRestrictionTitle = () => {
       const date = CompaniDate(courseHistory.value.slot.startDate).format(DD_MM_YYYY);
       const startHour = CompaniDate(courseHistory.value.slot.startDate).format(HHhMM);
@@ -281,6 +288,8 @@ export default {
           return { title: getRestartTitle() };
         case SLOT_RESTRICTION:
           return { title: getSlotRestrictionTitle() };
+        case STUDY_TRACK_EDITION:
+          return { title: getStudyTrackEditionTitle() };
         case SLOT_CREATION:
         default:
           return { title: getSlotCreationTitle(), details: getSlotCreationDetails() };

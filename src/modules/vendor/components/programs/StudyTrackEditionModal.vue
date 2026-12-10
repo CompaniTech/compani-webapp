@@ -64,7 +64,9 @@ export default {
 
       return $q.dialog({
         title: 'Confirmation',
-        message: 'Opération sensible : valide cette modification avec ton/ta manager avant de l’enregistrer.',
+        message: '<b>La modification d’un parcours type est une opération sensible</b> : valide cette modification '
+          + 'avec ton/ta manager avant de l’enregistrer.',
+        html: true,
         ok: 'Enregistrer',
         cancel: 'Annuler',
       }).onOk(() => emit('submit'));

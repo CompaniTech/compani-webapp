@@ -1,38 +1,49 @@
 <template>
   <div class="q-mt-lg q-mb-xl">
-    <div class="row items-center justify-between q-mb-md">
-      <p class="q-mb-none">
-        <span class="text-weight-bold">Créneaux et émargements · par étape</span>
-        <span v-if="isSingleCourse && absences.total" class="text-14 text-copper-grey-500 q-ml-md">
-          Absences : {{ absences.currentMonth }} ce mois · {{ absences.total }} au total
-        </span>
-      </p>
-      <ni-button v-if="isRofOrVendorAdmin && isVendorInterface" label="Importer des créneaux" color="primary"
-        icon="upload" :disable="loading" @click="openSlotsCsvUploadModal" />
-    </div>
-    <q-item v-if="!isSingleCourse" class="slot-summary q-mb-md">
-      <q-item-section side>
-        <q-icon color="copper-grey-700" size="xl" :name="slotSummary.icon" />
-      </q-item-section>
-      <q-item-section>
-        <div class="text-weight-bold">{{ slotSummary.title }}</div>
-        <div class="slot-summary-subtitle">{{ slotSummary.subtitle }}</div>
-      </q-item-section>
-    </q-item>
-    <template v-if="areAttendancesLoaded">
-      <template v-for="step in displayedSteps" :key="step._id">
-        <step-card v-if="step.type === E_LEARNING" :title="step.name" :step-type="step.type"
-          :index="getStepIndex(step)" />
-        <live-step-card v-else :step="step" :course="course" :index="getStepIndex(step)"
-          :slots="slotsByStep[step._id]" :attendances="attendances" :trainees="traineesWithAttendance"
-          :slot-in-attendance-sheet="slotInAttendanceSheet" :can-create-slot="canCreateSlot" :can-edit="canEditSlots"
-          :can-update-attendances="canUpdate" :logged-trainer-id="loggedTrainerId" :disable-checkbox="disableCheckbox"
-          @add-slots="openMultipleSlotCreationModal" @open-slot-edition="openEditionModal"
-          @update-attendance="updateAttendanceCheckbox" @update-slot-attendance="updateSlotCheckbox"
-          @add-unsubscribed-trainee="openTraineeAttendanceAdditionModal" />
-      </template>
-    </template>
-    <elearning-step-card v-if="isSingleCourse && hasElearningStep" :learner="learners[0]" />
+    <q-card class="q-pa-lg">
+      <div class="row items-center justify-between no-wrap">
+        <div class="row items-center no-wrap">
+          <q-btn outline dense square class="chevron-btn" :icon="isExpanded ? 'arrow_drop_down' : 'arrow_right'"
+            @click="isExpanded = !isExpanded" />
+          <p class="q-mb-none q-ml-md">
+            <span class="text-weight-bold">Créneaux et émargements · par étape</span>
+            <span v-if="isSingleCourse && absences.total" class="text-14 text-copper-grey-500 q-ml-md">
+              Absences : {{ absences.currentMonth }} ce mois · {{ absences.total }} au total
+            </span>
+          </p>
+        </div>
+        <ni-button v-if="isRofOrVendorAdmin && isVendorInterface" label="Importer des créneaux" color="primary"
+          icon="upload" :disable="loading" @click="openSlotsCsvUploadModal" />
+      </div>
+      <q-slide-transition>
+        <div v-show="isExpanded" class="q-mt-md">
+          <q-item v-if="!isSingleCourse" class="slot-summary q-mb-md">
+            <q-item-section side>
+              <q-icon color="copper-grey-700" size="xl" :name="slotSummary.icon" />
+            </q-item-section>
+            <q-item-section>
+              <div class="text-weight-bold">{{ slotSummary.title }}</div>
+              <div class="slot-summary-subtitle">{{ slotSummary.subtitle }}</div>
+            </q-item-section>
+          </q-item>
+          <template v-if="areAttendancesLoaded">
+            <template v-for="step in displayedSteps" :key="step._id">
+              <step-card v-if="step.type === E_LEARNING" :title="step.name" :step-type="step.type"
+                :index="getStepIndex(step)" />
+              <live-step-card v-else :step="step" :course="course" :index="getStepIndex(step)"
+                :slots="slotsByStep[step._id]" :attendances="attendances" :trainees="traineesWithAttendance"
+                :slot-in-attendance-sheet="slotInAttendanceSheet" :can-create-slot="canCreateSlot"
+                :can-edit="canEditSlots" :can-update-attendances="canUpdate" :logged-trainer-id="loggedTrainerId"
+                :disable-checkbox="disableCheckbox" @add-slots="openMultipleSlotCreationModal"
+                @open-slot-edition="openEditionModal" @update-attendance="updateAttendanceCheckbox"
+                @update-slot-attendance="updateSlotCheckbox"
+                @add-unsubscribed-trainee="openTraineeAttendanceAdditionModal" />
+            </template>
+          </template>
+          <elearning-step-card v-if="isSingleCourse && hasElearningStep" :learner="learners[0]" />
+        </div>
+      </q-slide-transition>
+    </q-card>
 
     <slot-edition-modal v-model="editionModal" :edited-course-slot="editedCourseSlot" :step-types="stepTypes"
       :validations="courseSlotValidations.editedCourseSlot" @hide="resetEditionModal" :loading="slotModalLoading"
@@ -113,6 +124,7 @@ export default {
 
     const attendanceModalLoading = ref(false);
     const areAttendancesLoaded = ref(false);
+    const isExpanded = ref(true);
 
     const loggedUser = computed(() => $store.state.main.loggedUser);
 
@@ -275,6 +287,7 @@ export default {
       displayedSteps,
       hasElearningStep,
       slotsByStep,
+      isExpanded,
       slotSummary,
       absences,
       // Methods
