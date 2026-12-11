@@ -86,10 +86,10 @@ export const getQuestionnaireTypeTitle = (types) => {
   return labels.join(' et ');
 };
 
-export const isInterrupted = (interruptionDates = []) => {
+export const isInterrupted = (interruptions = []) => {
   const now = CompaniDate();
 
-  return interruptionDates
+  return interruptions
     .some(d => CompaniDate(d.startDate).isBefore(now) && (!d.endDate || CompaniDate(d.endDate).isAfter(now)));
 };
 

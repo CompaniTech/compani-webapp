@@ -307,7 +307,7 @@ export default {
 
     const courseStatus = computed(() => {
       if (isArchived.value) return { label: 'Archivée', class: '' };
-      if (isInterrupted(course.value.interruptionDates)) return { label: 'En pause', class: 'orange-chip' };
+      if (isInterrupted(course.value.interruptions)) return { label: 'En pause', class: 'orange-chip' };
 
       return { label: 'En cours', class: 'green-chip' };
     });

@@ -62,18 +62,19 @@ export default {
 
     const v$ = useVuelidate({ interruptionDate: { required } }, { interruptionDate });
 
-    const hasOngoingInterruption = computed(() => (course.value.interruptionDates || []).some(d => !d.endDate));
+    const hasOngoingInterruption = computed(() => (course.value.interruptions || [])
+      .some(interruption => !interruption.endDate));
 
     const minInterruptionDate = computed(() => {
-      const interruptionDates = course.value.interruptionDates || [];
-      if (!interruptionDates.length) return '';
+      const interruptions = course.value.interruptions || [];
+      if (!interruptions.length) return '';
 
       if (hasOngoingInterruption.value) {
-        return CompaniDate(interruptionDates.find(d => !d.endDate).startDate).startOf(DAY).toISO();
+        return CompaniDate(interruptions.find(interruption => !interruption.endDate).startDate).startOf(DAY).toISO();
       }
 
-      const lastEndDate = interruptionDates
-        .map(d => d.endDate)
+      const lastEndDate = interruptions
+        .map(interruption => interruption.endDate)
         .reduce((acc, date) => (CompaniDate(date).isAfter(acc) ? date : acc));
 
       return CompaniDate(lastEndDate).startOf(DAY).toISO();

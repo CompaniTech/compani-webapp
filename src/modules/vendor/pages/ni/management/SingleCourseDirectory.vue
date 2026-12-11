@@ -371,7 +371,7 @@ export default {
         let startDate = '';
         if (c.slots.length) startDate = CompaniDate(c.slots[0].startDate).format(DD_MM_YYYY);
         if (c.estimatedStartDate) startDate = CompaniDate(c.estimatedStartDate).format(DD_MM_YYYY);
-        return { ...c, startDate, isCourseInterrupted: isInterrupted(c.interruptionDates) };
+        return { ...c, startDate, isCourseInterrupted: isInterrupted(c.interruptions) };
       }));
 
     const {
@@ -397,7 +397,7 @@ export default {
     } = useCourseFilters(activeCourses, archivedCourses, holdingOptions, SINGLE_TYPE);
 
     const isDisplayed = (course) => {
-      const isCourseInterrupted = isInterrupted(course.interruptionDates);
+      const isCourseInterrupted = isInterrupted(course.interruptions);
 
       if (selectedProgram.value && course.subProgram.program._id !== selectedProgram.value) return false;
       if (selectedTrainer.value) {

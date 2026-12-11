@@ -93,7 +93,7 @@ export const useCourses = (course) => {
     const now = CompaniDate();
     if (now.isBefore(firstSlotDate)) return null;
 
-    const interruptionsDuration = (course.value.interruptionDates || []).reduce((acc, interruption) => {
+    const interruptionsDuration = (course.value.interruptions || []).reduce((acc, interruption) => {
       const start = CompaniDate(interruption.startDate).isAfter(firstSlotDate)
         ? CompaniDate(interruption.startDate)
         : firstSlotDate;
@@ -116,9 +116,9 @@ export const useCourses = (course) => {
   });
 
   const headerInfo = computed(() => {
-    const isCourseInterrupted = isInterrupted(course.value.interruptionDates);
+    const isCourseInterrupted = isInterrupted(course.value.interruptions);
 
-    const interruptedLabel = `Périodes de pause : ${(course.value.interruptionDates || [])
+    const interruptedLabel = `Périodes de pause : ${(course.value.interruptions || [])
       .map((dates) => {
         if (dates.endDate) {
           return ` du ${CompaniDate(dates.startDate).format(DD_MM_YYYY)}
@@ -144,7 +144,7 @@ export const useCourses = (course) => {
         ? [{ icon: 'circle', label: 'En pause', iconClass: 'info-warning', class: 'text-orange' }]
         : []
       ),
-      ...(course.value.interruptionDates ? [{ icon: 'pause', label: interruptedLabel }] : []),
+      ...(course.value.interruptions ? [{ icon: 'pause', label: interruptedLabel }] : []),
       ...(isConsultingCourse.value
         ? [{ icon: 'mdi-account-tie', label: 'Action de conseil' }]
         : [{ icon: 'mdi-human-male-board', label: 'Action de formation' }]

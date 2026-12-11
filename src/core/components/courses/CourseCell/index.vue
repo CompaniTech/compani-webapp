@@ -124,7 +124,7 @@ export default {
     const doesCourseMissTrainees = computed(() => course.value.type === INTRA &&
       course.value.maxTrainees !== course.value.trainees.length);
 
-    const isCourseInterrupted = computed(() => isInterrupted(course.value.interruptionDates));
+    const isCourseInterrupted = computed(() => isInterrupted(course.value.interruptions));
 
     const isDisplayed = computed(() => {
       if (selectedProgram.value && course.value.subProgram.program._id !== selectedProgram.value) return false;
