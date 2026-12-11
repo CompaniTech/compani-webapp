@@ -41,7 +41,8 @@
     <div class="q-mb-xl">
       <p class="text-weight-bold">Noms commerciaux</p>
       <q-card>
-        <ni-responsive-table :data="program.tradeNames" :columns="columns">
+        <ni-responsive-table :data="program.tradeNames" :columns="columns" v-model:pagination="tradeNamesPagination"
+          :hide-bottom="false">
           <template #body="{ props }">
             <q-tr :props="props">
               <q-td v-for="col in props.cols" :key="col.name" :data-label="col.label" :props="props" :class="col.name"
@@ -123,6 +124,7 @@ export default {
       { name: 'name', label: 'Nom', align: 'left', field: 'name', format: upperCaseFirstLetter, style: 'width: 90%' },
       { name: 'actions', label: '', field: '_id', align: 'right' },
     ];
+    const tradeNamesPagination = ref({ page: 1, rowsPerPage: 15 });
     const categoryAdditionModal = ref(false);
     const tradeNameAdditionModal = ref(false);
     const loading = ref(false);
@@ -363,6 +365,7 @@ export default {
       newCategory,
       newTradeName,
       columns,
+      tradeNamesPagination,
       categoryAdditionModal,
       tradeNameAdditionModal,
       loading,
