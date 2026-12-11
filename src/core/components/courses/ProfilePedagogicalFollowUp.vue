@@ -15,7 +15,7 @@
         </div>
       </div>
     </q-card>
-    <study-track-progress v-if="isSingleCourse && course.studyTrack" :study-track="course.studyTrack"
+    <study-track-progress v-if="displayStudyTrackProgress" :study-track="course.studyTrack"
       :attendances="attendances" :slots="course.slots" :elearning="learners[0]" :effective-month="effectiveMonth" />
     <attendance-indicators v-if="displayIndicators" :course="course" :attendances="attendances" />
     <course-step-list ref="courseStepList" :course="course" :is-rof-or-vendor-admin="isRofOrVendorAdmin"
@@ -301,6 +301,9 @@ export default {
 
     const displayIndicators = computed(() => !isClientInterface && isRofOrVendorAdmin.value &&
       isLastSlotStarted.value && !!course.value.trainees.length);
+
+    const displayStudyTrackProgress = computed(() => !isClientInterface && isRofOrVendorAdmin.value &&
+      isSingleCourse.value && course.value.studyTrack);
 
     const courseStatus = computed(() => {
       if (isArchived.value) return { label: 'Archivée', class: '' };
@@ -721,6 +724,7 @@ export default {
       // Computed
       canUpdateAttendances,
       displayIndicators,
+      displayStudyTrackProgress,
       course,
       courseHasElearningStep,
       disableDownloadCompletionCertificates,
