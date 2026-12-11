@@ -39,6 +39,7 @@ export default {
     traineeFilterOptions: { type: Array, default: () => [] },
     newTraineeAttendance: { type: Object, default: () => ({}) },
     validation: { type: Object, default: () => ({}) },
+    loggedTrainerId: { type: String, default: '' },
   },
   components: {
     'ni-select': Select,
@@ -48,11 +49,15 @@ export default {
   },
   emits: ['hide', 'update:model-value', 'update:new-trainee-attendance', 'submit'],
   setup (props, { emit }) {
-    const { course, newTraineeAttendance } = toRefs(props);
+    const { course, newTraineeAttendance, loggedTrainerId } = toRefs(props);
+
+    const isOtherTrainerSlot = slot => !!loggedTrainerId.value &&
+      !(slot.trainers || []).some(trainer => trainer._id === loggedTrainerId.value);
 
     const slotsOptions = computed(() => course.value.slots.map(s => ({
       label: `${CompaniDate(s.startDate).format(`${DD_MM_YYYY} ${HH_MM}`)} - ${CompaniDate(s.endDate).format(HH_MM)}`,
       value: s._id,
+      disable: isOtherTrainerSlot(s),
     })));
 
     const hide = () => emit('hide');

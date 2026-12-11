@@ -26,7 +26,12 @@
               <div class="slot-summary-subtitle">{{ slotSummary.subtitle }}</div>
             </q-item-section>
           </q-item>
-          <template v-if="areAttendancesLoaded">
+          <div v-if="!areAttendancesLoaded" class="relative-position steps-loading">
+            <q-inner-loading showing>
+              <q-spinner-facebook size="30px" color="primary" />
+            </q-inner-loading>
+          </div>
+          <template v-else>
             <template v-for="step in displayedSteps" :key="step._id">
               <step-card v-if="step.type === E_LEARNING" :title="step.name" :step-type="step.type"
                 :index="getStepIndex(step)" />
@@ -60,7 +65,8 @@
     <trainee-attendance-creation-modal v-model="traineeAdditionModal" :course="course"
       @hide="resetNewTraineeAttendance" :loading="attendanceModalLoading"
       :validation="attendanceValidations.newTraineeAttendance" :trainee-filter-options="traineeFilterOptions"
-      v-model:new-trainee-attendance="newTraineeAttendance" :trainees="traineesWithAttendance" @submit="addTrainee" />
+      v-model:new-trainee-attendance="newTraineeAttendance" :trainees="traineesWithAttendance" @submit="addTrainee"
+      :logged-trainer-id="loggedTrainerId" />
 
     <upload-csv-modal v-model="csvUploadModal" @hide="resetCsvUploadModal" @submit="uploadSlotsCsv"
       v-model:csv="csv" :loading="csvLoading" :validations="courseSlotValidations.csv" :constraints="constraints" />
@@ -326,4 +332,6 @@ export default {
     font-size: 16px
     @media screen and (max-width: 767px)
       font-size: 13px
+.steps-loading
+  min-height: 200px
 </style>
