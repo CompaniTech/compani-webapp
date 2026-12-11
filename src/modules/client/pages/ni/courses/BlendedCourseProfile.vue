@@ -16,9 +16,11 @@ import { useStore } from 'vuex';
 import ProfileTabs from '@components/ProfileTabs';
 import ProfileOrganization from '@components/courses/ProfileOrganization';
 import BlendedCourseProfileHeader from '@components/courses/BlendedCourseProfileHeader';
-import ProfileTraineeFollowUp from '@components/courses/ProfileTraineeFollowUp';
+import ProfilePedagogicalFollowUp from '@components/courses/ProfilePedagogicalFollowUp';
 import { useCourses } from '@composables/courses';
 import { composeCourseName } from '@helpers/courses';
+import { SINGLE } from '@data/constants';
+import { formatIdentity } from '@helpers/utils';
 
 export default {
   name: 'BlendedCourseProfile',
@@ -49,10 +51,10 @@ export default {
         component: ProfileOrganization,
       },
       {
-        label: 'Suivi des stagiaires',
-        name: 'traineeFollowUp',
-        default: defaultTab.value === 'traineeFollowUp',
-        component: ProfileTraineeFollowUp,
+        label: 'Suivi pédagogique',
+        name: 'pedagogicalFollowUp',
+        default: defaultTab.value === 'pedagogicalFollowUp',
+        component: ProfilePedagogicalFollowUp,
       },
     ];
 
@@ -63,7 +65,9 @@ export default {
     const { headerInfo } = useCourses(course);
 
     watch(course, () => {
-      courseName.value = composeCourseName(course.value, get(loggedUser.value, 'role.holding'));
+      if (course.value.type === SINGLE) {
+        courseName.value = `${formatIdentity(course.value.trainees[0].identity, 'FL')} - ${course.value.tradeName}`;
+      } else courseName.value = composeCourseName(course.value, get(loggedUser.value, 'role.holding'));
     });
 
     const refreshCourse = async () => {
@@ -76,7 +80,9 @@ export default {
 
     const created = async () => {
       if (!course.value) await refreshCourse();
-      courseName.value = composeCourseName(course.value, get(loggedUser.value, 'role.holding'));
+      if (course.value.type === SINGLE) {
+        courseName.value = `${formatIdentity(course.value.trainees[0].identity, 'FL')} - ${course.value.tradeName}`;
+      } else courseName.value = composeCourseName(course.value, get(loggedUser.value, 'role.holding'));
     };
 
     created();

@@ -23,7 +23,12 @@
           </template>
           <template v-else-if="col.name === 'connectionInfos'">
             <a v-if="col.value">{{ col.value }}</a>
-            <connected-dot v-else />
+            <connected-dot v-else-if="props.row.firstMobileConnectionDate" />
+          </template>
+          <template v-else-if="col.name === 'name' && canAccessTrainee">
+            <div class="clickable-name">
+              <router-link :to="goToLearnerProfile(props.row)">{{ col.value }}</router-link>
+            </div>
           </template>
           <template v-else>{{ col.value }}</template>
         </q-td>
@@ -46,7 +51,7 @@ import get from 'lodash/get';
 import pick from 'lodash/pick';
 import omit from 'lodash/omit';
 import { defineAbilitiesForCourse } from '@helpers/ability';
-import { formatPhone, formatPhoneForPayload } from '@helpers/utils';
+import { formatIdentity, formatPhone, formatPhoneForPayload } from '@helpers/utils';
 import Courses from '@api/Courses';
 import Users from '@api/Users';
 import Button from '@components/Button';
@@ -54,6 +59,7 @@ import { SINGLE } from '@data/constants';
 import TraineeEditionModal from '@components/courses/TraineeEditionModal';
 import ResponsiveTable from '@components/table/ResponsiveTable';
 import { NotifyNegative, NotifyWarning, NotifyPositive } from '@components/popup/notify';
+import { useCourses } from '@composables/courses';
 import { frPhoneNumber, countryCode } from '@helpers/vuelidateCustomVal';
 import ConnectedDot from './ConnectedDot';
 
@@ -76,26 +82,21 @@ export default {
     const $q = useQuasar();
     const $store = useStore();
 
-    const traineePagination = ref({ rowsPerPage: 0, sortBy: 'lastname' });
+    const traineePagination = ref({ rowsPerPage: 0, sortBy: 'name' });
     const traineeEditionModal = ref(false);
     const traineeModalLoading = ref(false);
     const editedTrainee = ref({ identity: {}, contact: {}, local: {} });
 
     const course = computed(() => $store.state.course.course);
 
+    const { isClientInterface } = useCourses(course);
+
     const traineeColumns = computed(() => [
       {
-        name: 'firstname',
-        label: 'Prénom',
+        name: 'name',
+        label: 'Prénom NOM',
         align: 'left',
-        field: row => get(row, 'identity.firstname') || '',
-        classes: 'text-capitalize',
-      },
-      {
-        name: 'lastname',
-        label: 'Nom',
-        align: 'left',
-        field: row => get(row, 'identity.lastname') || '',
+        field: row => formatIdentity(row.identity, 'FL'),
         classes: 'text-capitalize',
       },
       { name: 'email', label: 'Email', align: 'left', field: row => get(row, 'local.email') || '', classes: 'email' },
@@ -132,7 +133,7 @@ export default {
     };
 
     const traineeVisibleColumns = computed(() => {
-      const col = ['firstname', 'lastname', 'email', 'phone', 'connectionInfos', 'certification'];
+      const col = ['name', 'email', 'phone', 'connectionInfos', 'certification'];
 
       return canUpdateTrainees.value ? [...col, 'actions'] : col;
     });
@@ -146,6 +147,17 @@ export default {
 
       return ability.can('update', subject('Course', course.value), 'trainees');
     });
+
+    const canAccessTrainee = computed(() => {
+      const ability = defineAbilitiesForCourse(pick(loggedUser.value, ['role']));
+
+      return ability.can('access', 'trainee');
+    });
+
+    const goToLearnerProfile = (row) => {
+      const name = isClientInterface ? 'ni courses learners info' : 'ni users learners info';
+      return { name, params: { learnerId: row._id }, query: { defaultTab: 'courses' } };
+    };
 
     const openTraineeEditionModal = async (trainee) => {
       editedTrainee.value = {
@@ -222,7 +234,9 @@ export default {
       course,
       traineeVisibleColumns,
       canUpdateTrainees,
+      canAccessTrainee,
       // Methods
+      goToLearnerProfile,
       openTraineeEditionModal,
       resetTraineeEditionForm,
       updateTrainee,

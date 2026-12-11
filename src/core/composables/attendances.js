@@ -1,5 +1,4 @@
 import { ref, computed } from 'vue';
-import { useQuasar } from 'quasar';
 import { useStore } from 'vuex';
 import get from 'lodash/get';
 import isEmpty from 'lodash/isEmpty';
@@ -8,24 +7,12 @@ import { required } from '@vuelidate/validators';
 import Attendances from '@api/Attendances';
 import Holdings from '@api/Holdings';
 import Users from '@api/Users';
-import {
-  HH_MM,
-  DAY_OF_WEEK_SHORT,
-  DAY_OF_MONTH,
-  MONTH_SHORT,
-  COURSE, INTRA,
-  INTRA_HOLDING,
-  PRESENT,
-  MISSING,
-  TRAINER,
-} from '@data/constants';
-import { upperCaseFirstLetter, formatIdentity, sortStrings, formatAndSortIdentityOptions } from '@helpers/utils';
+import { COURSE, INTRA, INTRA_HOLDING, PRESENT, MISSING } from '@data/constants';
+import { sortStrings, formatAndSortIdentityOptions } from '@helpers/utils';
 import { minArrayLength } from '@helpers/vuelidateCustomVal';
-import CompaniDate from '@helpers/dates/companiDates';
 import { NotifyPositive, NotifyNegative, NotifyWarning } from '@components/popup/notify';
 
 export const useAttendances = (course, isClientInterface, canUpdate, loggedUser, modalLoading) => {
-  const $q = useQuasar();
   const $store = useStore();
 
   const attendances = ref([]);
@@ -39,43 +26,6 @@ export const useAttendances = (course, isClientInterface, canUpdate, loggedUser,
   }));
 
   const v$ = useVuelidate(attendanceRules, { newTraineeAttendance });
-
-  const loggedUserIsCourseTrainer = computed(() => {
-    const courseTrainerIds = course.value.trainers.map(t => t._id);
-
-    return courseTrainerIds.includes(loggedUser.value._id) && get(loggedUser.value, 'role.vendor.name') === TRAINER;
-  });
-
-  const attendanceColumns = computed(() => {
-    const columns = [{
-      name: 'trainee',
-      align: 'left',
-      field: row => formatIdentity(row.identity, 'FL'),
-      style: !$q.platform.is.mobile ? 'max-width: 250px' : 'max-width: 150px',
-    }];
-    if (!course.value.slots) return columns;
-
-    const slots = loggedUserIsCourseTrainer.value
-      ? course.value.slots.filter(s => (s.trainers || []).map(t => t._id).includes(loggedUser.value._id))
-      : course.value.slots;
-
-    return [
-      ...columns,
-      ...slots.map(s => ({
-        name: `slot-${s._id}`,
-        slot: s._id,
-        field: '_id',
-        align: 'center',
-        style: 'width: 80px; min-width: 80px',
-        month: upperCaseFirstLetter(CompaniDate(s.startDate).format(MONTH_SHORT)),
-        day: CompaniDate(s.startDate).format(DAY_OF_MONTH),
-        weekDay: upperCaseFirstLetter(CompaniDate(s.startDate).format(DAY_OF_WEEK_SHORT)),
-        startHour: CompaniDate(s.startDate).format(HH_MM),
-        endHour: CompaniDate(s.endDate).format(HH_MM),
-        trainees: s.trainees,
-      })),
-    ];
-  });
 
   const unsubscribedTrainees = computed(() => {
     const traineesId = course.value.trainees.map(trainee => trainee._id);
@@ -98,8 +48,6 @@ export const useAttendances = (course, isClientInterface, canUpdate, loggedUser,
 
   const traineesWithAttendance = computed(() => ([...course.value.trainees, ...unsubscribedTrainees.value]));
 
-  const noTrainees = computed(() => !traineesWithAttendance.value.length);
-
   const courseHasSlot = computed(() => course.value.slots.length);
 
   const traineeFilterOptions = computed(() => {
@@ -109,8 +57,6 @@ export const useAttendances = (course, isClientInterface, canUpdate, loggedUser,
   });
 
   const disableCheckbox = computed(() => loading.value || !canUpdate.value || !!course.value.archivedAt);
-
-  const traineesCount = slotId => attendances.value.filter(a => a.courseSlot === slotId && a.status === PRESENT).length;
 
   const getPotentialTrainees = async () => {
     try {
@@ -222,11 +168,12 @@ export const useAttendances = (course, isClientInterface, canUpdate, loggedUser,
     newTraineeAttendance.value = { trainee: '', attendances: [] };
   };
 
-  const openTraineeAttendanceAdditionModal = () => {
+  const openTraineeAttendanceAdditionModal = (slotId = '') => {
     if (course.value.archivedAt) {
       return NotifyWarning('Vous ne pouvez pas ajouter un·e participant·e à une formation archivée.');
     }
 
+    if (slotId) newTraineeAttendance.value.attendances = [slotId];
     traineeAdditionModal.value = true;
   };
 
@@ -257,42 +204,23 @@ export const useAttendances = (course, isClientInterface, canUpdate, loggedUser,
     }
   };
 
-  const goToLearnerProfile = (row) => {
-    const name = isClientInterface ? 'ni courses learners info' : 'ni users learners info';
-
-    return { name, params: { learnerId: row._id }, query: { defaultTab: 'courses' } };
-  };
-
-  const isTraineeConcerned = (concernedTrainees, trainee) => trainee.external || !concernedTrainees ||
-    concernedTrainees.includes(trainee._id);
-
   return {
     // Data
     attendances,
     traineeAdditionModal,
     newTraineeAttendance,
-    potentialTrainees,
-    loading,
     // Computed
-    attendanceColumns,
     traineesWithAttendance,
-    noTrainees,
-    courseHasSlot,
     traineeFilterOptions,
     disableCheckbox,
     // Methods
-    traineesCount,
     getPotentialTrainees,
-    attendanceCheckboxValue,
     refreshAttendances,
     updateAttendanceCheckbox,
-    slotCheckboxValue,
     addTrainee,
     resetNewTraineeAttendance,
     openTraineeAttendanceAdditionModal,
     updateSlotCheckbox,
-    goToLearnerProfile,
-    isTraineeConcerned,
     // Validations
     attendanceValidations: v$,
   };

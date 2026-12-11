@@ -13,7 +13,9 @@ export default {
     return trainers.data.data.trainers;
   },
   async create (payload) {
-    await alenviAxios.post(`${process.env.API_HOSTNAME}/courses`, payload);
+    const course = await alenviAxios.post(`${process.env.API_HOSTNAME}/courses`, payload);
+
+    return course.data.data.course;
   },
   async getById (courseId) {
     const params = { action: OPERATIONS, origin: WEBAPP };

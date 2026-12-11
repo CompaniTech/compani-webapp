@@ -4,6 +4,7 @@
       {{ modalTitle }}
     </template>
     <div v-if="course" class="q-mb-md">
+      <div>{{ companiesLabel }} : {{ companiesName }}</div>
       <div v-if="hasPlannedSalary">Honoraires prévus : {{ formatPrice(course.plannedSalary) }}</div>
       <div>Montant déjà facturé : {{ formatPrice(course.invoicedAmount) }}</div>
       <div v-if="amountExceedsPlannedSalaryMessage" class="text-red-800">
@@ -30,7 +31,7 @@ import Modal from '@components/modal/Modal';
 import Input from '@components/form/Input';
 import Button from '@components/Button';
 import { composeCourseName } from '@helpers/courses';
-import { formatPrice } from '@helpers/utils';
+import { formatPrice, formatQuantity } from '@helpers/utils';
 import { add, isGreaterThan } from '@helpers/numbers';
 import { DOC_EXTENSIONS, REQUIRED_LABEL } from '@data/constants';
 
@@ -65,6 +66,10 @@ export default {
 
     const hasPlannedSalary = computed(() => !!course.value?.plannedSalary);
 
+    const companiesName = computed(() => course.value.companies.map(c => c.name).join(', '));
+
+    const companiesLabel = computed(() => formatQuantity('Structure', course.value.companies.length, 's', false));
+
     const amountExceedsPlannedSalaryMessage = computed(() => {
       const amountExceedsPlannedSalary = hasPlannedSalary.value && !!bill.value.amount &&
         isGreaterThan(add(bill.value.amount, course.value.invoicedAmount), course.value.plannedSalary);
@@ -83,6 +88,8 @@ export default {
       courseName,
       hasPlannedSalary,
       modalTitle,
+      companiesName,
+      companiesLabel,
       amountExceedsPlannedSalaryMessage,
       amountErrorMessage,
       // Methods

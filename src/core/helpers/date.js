@@ -70,16 +70,3 @@ export const isSameOrBefore = (date1, date2) => new Date(date1) <= new Date(date
 export const isAfter = (date1, date2) => new Date(date1) > new Date(date2);
 
 export const isSameOrAfter = (date1, date2) => new Date(date1) >= new Date(date2);
-
-export const formatHours = (value, digits = 2) => {
-  if (!value) return '0,00h';
-  return `${parseFloat(value).toFixed(digits).replace('.', ',')}h`;
-};
-
-export const formatHoursWithMinutes = date => `${moment(date).hours()}h${moment(date).format('mm')}`;
-
-export const formatDateAndHours = (dates) => {
-  const date = moment(dates.startDate).format('DD MMMM');
-
-  return `${date} (${dates.startHour.replace(':', 'h')} - ${dates.endHour.replace(':', 'h')})`;
-};

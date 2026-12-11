@@ -17,6 +17,8 @@ import { composeCourseName, isInterrupted } from '@helpers/courses';
 import { downloadFile } from '@helpers/file';
 import { defineAbilitiesForCourse } from '@helpers/ability';
 import CompaniDate from '@helpers/dates/companiDates';
+import CompaniDuration from '@helpers/dates/companiDurations';
+import { ascendingSort } from '@helpers/dates/utils';
 
 export const useCourses = (course) => {
   const $store = useStore();
@@ -24,6 +26,7 @@ export const useCourses = (course) => {
   const $q = useQuasar();
 
   const pdfLoading = ref(false);
+  const courseLoading = ref(false);
 
   const isIntraCourse = computed(() => (get(course.value, 'type') === INTRA));
 
@@ -82,6 +85,36 @@ export const useCourses = (course) => {
     .split(',')
     .includes(get(course.value, 'subProgram.program._id')));
 
+  const effectiveMonth = computed(() => {
+    const slotStartDates = course.value.slots.filter(s => !!s.startDate).map(s => s.startDate);
+    if (!slotStartDates.length) return null;
+
+    const firstSlotDate = CompaniDate([...slotStartDates].sort(ascendingSort)[0]);
+    const now = CompaniDate();
+    if (now.isBefore(firstSlotDate)) return null;
+
+    const interruptionsDuration = (course.value.interruptionDates || []).reduce((acc, interruption) => {
+      const start = CompaniDate(interruption.startDate).isAfter(firstSlotDate)
+        ? CompaniDate(interruption.startDate)
+        : firstSlotDate;
+      const end = interruption.endDate && CompaniDate(interruption.endDate).isBefore(now)
+        ? CompaniDate(interruption.endDate)
+        : now;
+      if (!end.isAfter(start)) return acc;
+
+      return acc.add(end.diff(start, 'seconds'));
+    }, CompaniDuration());
+
+    const todayLessInterruptions = now.subtract(interruptionsDuration.toISO());
+    const { year: startYear, month: startMonth } = firstSlotDate.getUnits(['year', 'month']);
+    const { year: endYear, month: endMonth } = todayLessInterruptions.getUnits(['year', 'month']);
+
+    let elapsedMonths = (endYear - startYear) * 12 + (endMonth - startMonth);
+    if (firstSlotDate.add(`P${elapsedMonths}M`).isAfter(todayLessInterruptions)) elapsedMonths -= 1;
+
+    return elapsedMonths + 1;
+  });
+
   const headerInfo = computed(() => {
     const isCourseInterrupted = isInterrupted(course.value.interruptionDates);
 
@@ -135,6 +168,17 @@ export const useCourses = (course) => {
     }
   };
 
+  const refreshCourse = async () => {
+    try {
+      courseLoading.value = true;
+      await $store.dispatch('course/fetchCourse', { courseId: course.value._id });
+    } catch (e) {
+      console.error(e);
+    } finally {
+      courseLoading.value = false;
+    }
+  };
+
   const downloadAttendanceSheet = async (isPreFilled = false) => {
     if (disableAttendanceSheetDownload.value) return;
 
@@ -161,6 +205,8 @@ export const useCourses = (course) => {
     isIntraHoldingCourse,
     isSingleCourse,
     isConsultingCourse,
+    effectiveMonth,
+    courseType,
     headerInfo,
     vendorRole,
     disableAttendanceSheetDownload,
@@ -170,8 +216,10 @@ export const useCourses = (course) => {
     followUpDisabled,
     isArchived,
     pdfLoading,
+    courseLoading,
     followUpMissingInfo,
     // Methods
     validateAttendanceSheetDownload,
+    refreshCourse,
   };
 };
