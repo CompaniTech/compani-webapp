@@ -140,7 +140,7 @@
 
     <course-interruption-modal v-model="courseInterruptionModal" v-model:interruption-date="interruptionDate"
       :has-ongoing-interruption="hasOngoingInterruption" :min="minInterruptionDate" :loading="interruptionLoading"
-      :validations="v$.interruptionDate" @submit="interruptOrRestartCourse"
+      :validations="interruptionValidation.interruptionDate" @submit="interruptOrRestartCourse"
       @hide="resetCourseInterruptionModal" />
   </div>
 </template>
@@ -194,7 +194,6 @@ import {
   MONTHLY,
   MM_YYYY,
   MONTH,
-  DAY,
 } from '@data/constants';
 import CompletionCertificateAdditionModal
   from 'src/modules/vendor/components/courses/CompletionCertificateAdditionModal';
@@ -208,20 +207,14 @@ import {
   sortStrings,
   formatAndSortIdentityOptions,
   readAPIResponseWithTypeArrayBuffer,
-  sum,
 } from '@helpers/utils';
-import {
-  composeCourseName,
-  formatSlotSchedule,
-  isInterrupted,
-  getInterruptionDuration,
-  formatInterruptionDuration,
-} from '@helpers/courses';
+import { composeCourseName, formatSlotSchedule, isInterrupted } from '@helpers/courses';
 import { downloadZip } from '@helpers/file';
 import { defineAbilitiesFor, defineAbilitiesForCourse } from '@helpers/ability';
 import { useCourses } from '@composables/courses';
 import { useTraineeFollowUp } from '@composables/traineeFollowUp';
 import { useCompletionCertificates } from '@composables/completionCertificates';
+import { useCourseInterruptions } from '@composables/courseInterruptions';
 
 export default {
   name: 'ProfilePedagogicalFollowUp',
@@ -376,78 +369,23 @@ export default {
 
     const hasCompletionCertificate = computed(() => (completionCertificates.value || []).length);
 
-    const courseInterruptionModal = ref(false);
-    const interruptionDate = ref('');
-    const interruptionLoading = ref(false);
+    const rules = computed(() => ({ newCompletionCertificate: { trainee: { required }, month: { required } } }));
+    const v$ = useVuelidate(rules, { newCompletionCertificate });
 
-    const rules = computed(() => ({
-      newCompletionCertificate: { trainee: { required }, month: { required } },
-      interruptionDate: { required },
-    }));
-    const v$ = useVuelidate(rules, { newCompletionCertificate, interruptionDate });
-
-    const canUpdateInterruptions = computed(() => isVendorInterface && isRofOrVendorAdmin.value && !isArchived.value);
-
-    const hasOngoingInterruption = computed(() => (course.value.interruptions || [])
-      .some(interruption => !interruption.endDate));
-
-    const interruptionsTotalDuration = computed(() => {
-      const durations = (course.value.interruptions || []).map(getInterruptionDuration);
-      const days = sum(durations.map(duration => duration.days));
-      // remaining days beyond 30 are converted into months
-      const months = sum(durations.map(duration => duration.months)) + Math.floor(days / 30);
-
-      return formatInterruptionDuration({ months, days: days % 30 });
-    });
-
-    const interruptionButtonLabel = computed(() => (!hasOngoingInterruption.value ? 'Mettre en pause' : 'Reprendre'));
-
-    const minInterruptionDate = computed(() => {
-      const interruptions = course.value.interruptions || [];
-      if (!interruptions.length) return '';
-
-      if (hasOngoingInterruption.value) {
-        return CompaniDate(interruptions.find(interruption => !interruption.endDate).startDate).startOf(DAY).toISO();
-      }
-
-      const lastEndDate = interruptions
-        .map(interruption => interruption.endDate)
-        .reduce((acc, date) => (CompaniDate(date).isAfter(acc) ? date : acc));
-
-      return CompaniDate(lastEndDate).startOf(DAY).toISO();
-    });
-
-    const openCourseInterruptionModal = () => {
-      interruptionDate.value = CompaniDate().startOf(DAY).toISO();
-      courseInterruptionModal.value = true;
-    };
-
-    const resetCourseInterruptionModal = () => {
-      interruptionDate.value = '';
-      v$.value.interruptionDate.$reset();
-    };
-
-    const interruptOrRestartCourse = async () => {
-      try {
-        v$.value.interruptionDate.$touch();
-        if (v$.value.interruptionDate.$error) return NotifyWarning('Champ(s) invalide(s)');
-
-        interruptionLoading.value = true;
-        await Courses.update(course.value._id, { interruptionDate: interruptionDate.value });
-
-        NotifyPositive(!hasOngoingInterruption.value ? 'Formation mise en pause.' : 'Reprise de la formation.');
-        courseInterruptionModal.value = false;
-        await refreshCourse();
-      } catch (e) {
-        console.error(e);
-        if (e.status === 400 && e.data?.message) return NotifyNegative(e.data.message);
-        NotifyNegative(
-          `Erreur lors de la ${!hasOngoingInterruption.value ? 'mise en pause' : 'reprise'} de la formation.`
-        );
-      } finally {
-        interruptionLoading.value = false;
-      }
-    };
+    const {
+      courseInterruptionModal,
+      interruptionDate,
+      interruptionLoading,
+      interruptionValidation,
+      canUpdateInterruptions,
+      hasOngoingInterruption,
+      interruptionsTotalDuration,
+      interruptionButtonLabel,
+      minInterruptionDate,
+      openCourseInterruptionModal,
+      resetCourseInterruptionModal,
+      interruptOrRestartCourse,
+    } = useCourseInterruptions(course, refreshCourse);
 
     const loggedUserIsCourseTrainer = computed(() => course.value.trainers
       .map(t => t._id)
@@ -792,6 +730,7 @@ export default {
     return {
       // Validation
       v$,
+      interruptionValidation,
       // Data
       courseInterruptionModal,
       interruptionDate,
