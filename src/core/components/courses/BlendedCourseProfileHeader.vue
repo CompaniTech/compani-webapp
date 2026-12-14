@@ -3,29 +3,20 @@
     <template #title v-if="!isClientInterface && isAdmin">
       <ni-button icon="delete" @click="deleteCourse" />
       <ni-button :flat="false" class="q-ml-sm" :label="archiveLabel" @click="validateCourseArchive" />
-      <ni-button v-if="!course.archivedAt" :flat="false" class="q-ml-sm" :label="interruptionButtonLabel"
-        @click="openCourseInterruptionModal" />
     </template>
   </ni-profile-header>
-
-  <course-interruption-modal v-model="courseInterruptionModal" v-model:interruption-date="interruptionDate"
-    :has-ongoing-interruption="hasOngoingInterruption" :min="minInterruptionDate" :loading="interruptionLoading"
-    :validations="v$.interruptionDate" @submit="interruptOrRestartCourse" @hide="resetCourseInterruptionModal" />
 </template>
 
 <script>
-import { computed, ref } from 'vue';
+import { computed } from 'vue';
 import { useStore } from 'vuex';
 import { useRoute } from 'vue-router';
 import { useQuasar } from 'quasar';
-import useVuelidate from '@vuelidate/core';
-import { required } from '@vuelidate/validators';
 import Courses from '@api/Courses';
 import ProfileHeader from '@components/ProfileHeader';
 import Button from '@components/Button';
-import { NotifyPositive, NotifyNegative, NotifyWarning } from '@components/popup/notify';
-import CourseInterruptionModal from '@components/courses/CourseInterruptionModal';
-import { VENDOR_ADMIN, TRAINING_ORGANISATION_MANAGER, DAY } from '@data/constants';
+import { NotifyPositive, NotifyNegative } from '@components/popup/notify';
+import { VENDOR_ADMIN, TRAINING_ORGANISATION_MANAGER } from '@data/constants';
 import CompaniDate from '@helpers/dates/companiDates';
 
 export default {
@@ -37,7 +28,6 @@ export default {
   components: {
     'ni-profile-header': ProfileHeader,
     'ni-button': Button,
-    'course-interruption-modal': CourseInterruptionModal,
   },
   emits: ['delete', 'refresh'],
   setup (_, { emit }) {
@@ -55,32 +45,6 @@ export default {
     });
 
     const archiveLabel = computed(() => (!course.value.archivedAt ? 'Archiver' : 'Désarchiver'));
-
-    const courseInterruptionModal = ref(false);
-    const interruptionDate = ref('');
-    const interruptionLoading = ref(false);
-
-    const v$ = useVuelidate({ interruptionDate: { required } }, { interruptionDate });
-
-    const hasOngoingInterruption = computed(() => (course.value.interruptions || [])
-      .some(interruption => !interruption.endDate));
-
-    const minInterruptionDate = computed(() => {
-      const interruptions = course.value.interruptions || [];
-      if (!interruptions.length) return '';
-
-      if (hasOngoingInterruption.value) {
-        return CompaniDate(interruptions.find(interruption => !interruption.endDate).startDate).startOf(DAY).toISO();
-      }
-
-      const lastEndDate = interruptions
-        .map(interruption => interruption.endDate)
-        .reduce((acc, date) => (CompaniDate(date).isAfter(acc) ? date : acc));
-
-      return CompaniDate(lastEndDate).startOf(DAY).toISO();
-    });
-
-    const interruptionButtonLabel = computed(() => (!hasOngoingInterruption.value ? 'Mettre en pause' : 'Reprendre'));
 
     const deleteCourse = () => emit('delete');
 
@@ -140,58 +104,16 @@ export default {
       }
     };
 
-    const openCourseInterruptionModal = () => {
-      interruptionDate.value = CompaniDate().startOf(DAY).toISO();
-      courseInterruptionModal.value = true;
-    };
-
-    const resetCourseInterruptionModal = () => {
-      interruptionDate.value = '';
-      v$.value.interruptionDate.$reset();
-    };
-
-    const interruptOrRestartCourse = async () => {
-      try {
-        v$.value.interruptionDate.$touch();
-        if (v$.value.interruptionDate.$error) return NotifyWarning('Champ(s) invalide(s)');
-
-        interruptionLoading.value = true;
-        await Courses.update(course.value._id, { interruptionDate: interruptionDate.value });
-
-        NotifyPositive(!hasOngoingInterruption.value ? 'Formation mise en pause.' : 'Reprise de la formation.');
-        courseInterruptionModal.value = false;
-        await refreshCourse();
-      } catch (e) {
-        console.error(e);
-        if (e.status === 400 && e.data?.message) return NotifyNegative(e.data.message);
-        NotifyNegative(
-          `Erreur lors de la ${!hasOngoingInterruption.value ? 'mise en pause' : 'reprise'} de la formation.`
-        );
-      } finally {
-        interruptionLoading.value = false;
-      }
-    };
-
     return {
       // Data
       isClientInterface,
-      courseInterruptionModal,
-      interruptionDate,
-      interruptionLoading,
       // Computed
       isAdmin,
       archiveLabel,
       course,
-      interruptionButtonLabel,
-      hasOngoingInterruption,
-      minInterruptionDate,
-      v$,
       // methods
       deleteCourse,
       validateCourseArchive,
-      openCourseInterruptionModal,
-      resetCourseInterruptionModal,
-      interruptOrRestartCourse,
     };
   },
 };

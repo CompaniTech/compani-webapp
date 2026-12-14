@@ -21,6 +21,19 @@
     <course-step-list ref="courseStepList" :course="course" :is-rof-or-vendor-admin="isRofOrVendorAdmin"
       :can-update="canUpdateAttendances" :slot-in-attendance-sheet="slotInAttendanceSheet" @refresh="refreshCourse"
       :learners="learners" :loading="courseLoading" @update:attendances="setAttendances" />
+    <div class="q-mt-lg">
+      <div class="row justify-between items-center q-mb-md">
+        <div class="row items-center">
+          <p class="text-weight-bold q-mb-none">Pauses</p>
+          <span v-if="course.interruptions?.length" class="q-ml-md text-12">
+            Total : <span class="text-weight-bold">{{ interruptionsTotalDuration }}</span>
+          </span>
+        </div>
+        <ni-primary-button v-if="canUpdateInterruptions" :label="interruptionButtonLabel"
+          @click="openCourseInterruptionModal" />
+      </div>
+      <course-interruption-table :interruptions="course.interruptions || []" />
+    </div>
     <div class="q-mt-lg q-mb-xl">
       <p class="text-weight-bold">Feuilles d'émargements</p>
       <div v-if="isIntraOrIntraHoldingOrVendor" class="q-mb-md">
@@ -124,6 +137,11 @@
       @hide="resetCompletionCertificateAdditionModal" v-model:new-completion-certificate="newCompletionCertificate"
       @submit="addCompletionCertificate" :validations="v$.newCompletionCertificate" :trainee-options="traineeOptions"
       :month-options="monthOptions" />
+
+    <course-interruption-modal v-model="courseInterruptionModal" v-model:interruption-date="interruptionDate"
+      :has-ongoing-interruption="hasOngoingInterruption" :min="minInterruptionDate" :loading="interruptionLoading"
+      :validations="v$.interruptionDate" @submit="interruptOrRestartCourse"
+      @hide="resetCourseInterruptionModal" />
   </div>
 </template>
 
@@ -156,6 +174,8 @@ import CompletionCertificateTable from '@components/table/CompletionCertificateT
 import CourseStepList from '@components/courses/CourseStepList';
 import AttendanceIndicators from '@components/courses/AttendanceIndicators';
 import StudyTrackProgress from '@components/courses/StudyTrackProgress';
+import CourseInterruptionTable from '@components/courses/CourseInterruptionTable';
+import CourseInterruptionModal from '@components/courses/CourseInterruptionModal';
 import {
   E_LEARNING,
   SHORT_DURATION_H_MM,
@@ -174,6 +194,7 @@ import {
   MONTHLY,
   MM_YYYY,
   MONTH,
+  DAY,
 } from '@data/constants';
 import CompletionCertificateAdditionModal
   from 'src/modules/vendor/components/courses/CompletionCertificateAdditionModal';
@@ -187,8 +208,15 @@ import {
   sortStrings,
   formatAndSortIdentityOptions,
   readAPIResponseWithTypeArrayBuffer,
+  sum,
 } from '@helpers/utils';
-import { composeCourseName, formatSlotSchedule, isInterrupted } from '@helpers/courses';
+import {
+  composeCourseName,
+  formatSlotSchedule,
+  isInterrupted,
+  getInterruptionDuration,
+  formatInterruptionDuration,
+} from '@helpers/courses';
 import { downloadZip } from '@helpers/file';
 import { defineAbilitiesFor, defineAbilitiesForCourse } from '@helpers/ability';
 import { useCourses } from '@composables/courses';
@@ -212,6 +240,8 @@ export default {
     'ni-primary-button': PrimaryButton,
     'completion-certificate-addition-modal': CompletionCertificateAdditionModal,
     'course-step-list': CourseStepList,
+    'course-interruption-table': CourseInterruptionTable,
+    'course-interruption-modal': CourseInterruptionModal,
   },
   props: {
     profileId: { type: String, required: true },
@@ -346,8 +376,78 @@ export default {
 
     const hasCompletionCertificate = computed(() => (completionCertificates.value || []).length);
 
-    const rules = computed(() => ({ newCompletionCertificate: { trainee: { required }, month: { required } } }));
-    const v$ = useVuelidate(rules, { newCompletionCertificate });
+    const courseInterruptionModal = ref(false);
+    const interruptionDate = ref('');
+    const interruptionLoading = ref(false);
+
+    const rules = computed(() => ({
+      newCompletionCertificate: { trainee: { required }, month: { required } },
+      interruptionDate: { required },
+    }));
+    const v$ = useVuelidate(rules, { newCompletionCertificate, interruptionDate });
+
+    const canUpdateInterruptions = computed(() => isVendorInterface && isRofOrVendorAdmin.value && !isArchived.value);
+
+    const hasOngoingInterruption = computed(() => (course.value.interruptions || [])
+      .some(interruption => !interruption.endDate));
+
+    const interruptionsTotalDuration = computed(() => {
+      const durations = (course.value.interruptions || []).map(getInterruptionDuration);
+      const days = sum(durations.map(duration => duration.days));
+      // remaining days beyond 30 are converted into months
+      const months = sum(durations.map(duration => duration.months)) + Math.floor(days / 30);
+
+      return formatInterruptionDuration({ months, days: days % 30 });
+    });
+
+    const interruptionButtonLabel = computed(() => (!hasOngoingInterruption.value ? 'Mettre en pause' : 'Reprendre'));
+
+    const minInterruptionDate = computed(() => {
+      const interruptions = course.value.interruptions || [];
+      if (!interruptions.length) return '';
+
+      if (hasOngoingInterruption.value) {
+        return CompaniDate(interruptions.find(interruption => !interruption.endDate).startDate).startOf(DAY).toISO();
+      }
+
+      const lastEndDate = interruptions
+        .map(interruption => interruption.endDate)
+        .reduce((acc, date) => (CompaniDate(date).isAfter(acc) ? date : acc));
+
+      return CompaniDate(lastEndDate).startOf(DAY).toISO();
+    });
+
+    const openCourseInterruptionModal = () => {
+      interruptionDate.value = CompaniDate().startOf(DAY).toISO();
+      courseInterruptionModal.value = true;
+    };
+
+    const resetCourseInterruptionModal = () => {
+      interruptionDate.value = '';
+      v$.value.interruptionDate.$reset();
+    };
+
+    const interruptOrRestartCourse = async () => {
+      try {
+        v$.value.interruptionDate.$touch();
+        if (v$.value.interruptionDate.$error) return NotifyWarning('Champ(s) invalide(s)');
+
+        interruptionLoading.value = true;
+        await Courses.update(course.value._id, { interruptionDate: interruptionDate.value });
+
+        NotifyPositive(!hasOngoingInterruption.value ? 'Formation mise en pause.' : 'Reprise de la formation.');
+        courseInterruptionModal.value = false;
+        await refreshCourse();
+      } catch (e) {
+        console.error(e);
+        if (e.status === 400 && e.data?.message) return NotifyNegative(e.data.message);
+        NotifyNegative(
+          `Erreur lors de la ${!hasOngoingInterruption.value ? 'mise en pause' : 'reprise'} de la formation.`
+        );
+      } finally {
+        interruptionLoading.value = false;
+      }
+    };
 
     const loggedUserIsCourseTrainer = computed(() => course.value.trainers
       .map(t => t._id)
@@ -693,6 +793,9 @@ export default {
       // Validation
       v$,
       // Data
+      courseInterruptionModal,
+      interruptionDate,
+      interruptionLoading,
       questionnaires,
       unsubscribedAttendances,
       columns,
@@ -722,6 +825,11 @@ export default {
       slotInAttendanceSheet,
       courseStepList,
       // Computed
+      interruptionsTotalDuration,
+      canUpdateInterruptions,
+      hasOngoingInterruption,
+      interruptionButtonLabel,
+      minInterruptionDate,
       canUpdateAttendances,
       displayIndicators,
       displayStudyTrackProgress,
@@ -750,6 +858,9 @@ export default {
       hasCompletionCertificate,
       traineeOptions,
       // Methods
+      openCourseInterruptionModal,
+      resetCourseInterruptionModal,
+      interruptOrRestartCourse,
       get,
       formatQuantity,
       goToQuestionnaireAnswers,

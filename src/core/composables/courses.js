@@ -7,7 +7,7 @@ import get from 'lodash/get';
 import pick from 'lodash/pick';
 import Courses from '@api/Courses';
 import { NotifyNegative } from '@components/popup/notify';
-import { INTRA, COURSE_TYPES, INTRA_HOLDING, INTER_B2B, SINGLE, DD_MM_YYYY } from '@data/constants';
+import { INTRA, COURSE_TYPES, INTRA_HOLDING, INTER_B2B, SINGLE } from '@data/constants';
 import {
   formatIdentity,
   formatDownloadName,
@@ -118,17 +118,6 @@ export const useCourses = (course) => {
   const headerInfo = computed(() => {
     const isCourseInterrupted = isInterrupted(course.value.interruptions);
 
-    const interruptedLabel = `Périodes de pause : ${(course.value.interruptions || [])
-      .map((dates) => {
-        if (dates.endDate) {
-          return ` du ${CompaniDate(dates.startDate).format(DD_MM_YYYY)}
-            au ${CompaniDate(dates.endDate).format(DD_MM_YYYY)}`;
-        }
-        return ` depuis le ${CompaniDate(dates.startDate).format(DD_MM_YYYY)}`;
-      })
-      .join(',')
-    }`;
-
     return [
       { icon: 'bookmark_border', label: courseType.value },
       ...(displaySalesRepresentative.value ? [{ icon: 'fa fa-handshake', label: salesRepresentativeName.value }] : []),
@@ -144,7 +133,6 @@ export const useCourses = (course) => {
         ? [{ icon: 'circle', label: 'En pause', iconClass: 'info-warning', class: 'text-orange' }]
         : []
       ),
-      ...(course.value.interruptions ? [{ icon: 'pause', label: interruptedLabel }] : []),
       ...(isConsultingCourse.value
         ? [{ icon: 'mdi-account-tie', label: 'Action de conseil' }]
         : [{ icon: 'mdi-human-male-board', label: 'Action de formation' }]
