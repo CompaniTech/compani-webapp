@@ -51,6 +51,9 @@ export const useMenuItems = (isAdmin, isTrainer, isProgramEditor, isCourseTraine
       label: 'Exports',
       children: [
         { name: 'ni exports history vendor', icon: 'history', label: 'Historique' },
+        ...isVendorAdmin.value
+          ? [{ name: 'ni assistant', icon: 'mdi-message-question-outline', label: 'Poser une question' }]
+          : [],
       ],
     },
     {
