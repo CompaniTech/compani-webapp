@@ -13,10 +13,15 @@ export const useCourseInterruptions = (course, refreshCourse) => {
   const courseInterruptionModal = ref(false);
   const interruptionDate = ref('');
   const interruptionLoading = ref(false);
+  const interruptionEditionModal = ref(false);
+  const editedInterruption = ref({ _id: '', startDate: '', endDate: '' });
 
   const { isVendorInterface, isArchived, vendorRole } = useCourses(course);
 
-  const interruptionValidation = useVuelidate({ interruptionDate: { required } }, { interruptionDate });
+  const interruptionValidation = useVuelidate(
+    { interruptionDate: { required }, editedInterruption: { startDate: { required } } },
+    { interruptionDate, editedInterruption }
+  );
 
   const canUpdateInterruptions = computed(() => isVendorInterface && !isArchived.value &&
     [VENDOR_ADMIN, TRAINING_ORGANISATION_MANAGER].includes(vendorRole.value));
@@ -82,11 +87,45 @@ export const useCourseInterruptions = (course, refreshCourse) => {
     }
   };
 
+  const openInterruptionEditionModal = (interruption) => {
+    const { _id, startDate, endDate } = interruption;
+    editedInterruption.value = { _id, startDate, endDate: endDate || '' };
+    interruptionEditionModal.value = true;
+  };
+
+  const resetInterruptionEditionModal = () => {
+    editedInterruption.value = { _id: '', startDate: '', endDate: '' };
+    interruptionValidation.value.editedInterruption.$reset();
+  };
+
+  const updateInterruption = async () => {
+    try {
+      interruptionValidation.value.editedInterruption.$touch();
+      if (interruptionValidation.value.editedInterruption.$error) return NotifyWarning('Champ(s) invalide(s)');
+
+      interruptionLoading.value = true;
+      const { _id: interruptionId, startDate, endDate } = editedInterruption.value;
+      await Courses.updateInterruption(course.value._id, interruptionId, { startDate, ...(endDate && { endDate }) });
+
+      NotifyPositive('Pause modifiée.');
+      interruptionEditionModal.value = false;
+      await refreshCourse();
+    } catch (e) {
+      console.error(e);
+      if ([400, 409].includes(e.status) && e.data?.message) return NotifyNegative(e.data.message);
+      NotifyNegative('Erreur lors de la modification de la pause.');
+    } finally {
+      interruptionLoading.value = false;
+    }
+  };
+
   return {
     // Data
     courseInterruptionModal,
     interruptionDate,
     interruptionLoading,
+    interruptionEditionModal,
+    editedInterruption,
     // Validations
     interruptionValidation,
     // Computed
@@ -99,5 +138,8 @@ export const useCourseInterruptions = (course, refreshCourse) => {
     openCourseInterruptionModal,
     resetCourseInterruptionModal,
     interruptOrRestartCourse,
+    openInterruptionEditionModal,
+    resetInterruptionEditionModal,
+    updateInterruption,
   };
 };

@@ -42,6 +42,7 @@ import {
   TRAINER_ROLE_UPDATE,
   COURSE_INTERRUPTION,
   COURSE_RESTART,
+  COURSE_INTERRUPTION_EDITION,
   SLOT_RESTRICTION,
   STUDY_TRACK_EDITION,
 } from '@data/constants';
@@ -245,6 +246,23 @@ export default {
       infos: CompaniDate(courseHistory.value.interruptionDate).format(DD_MM_YYYY),
     });
 
+    const formatInterruptionPeriod = ({ startDate, endDate }) => (endDate
+      ? `du ${CompaniDate(startDate).format(DD_MM_YYYY)} au ${CompaniDate(endDate).format(DD_MM_YYYY)}`
+      : `à partir du ${CompaniDate(startDate).format(DD_MM_YYYY)}`);
+
+    const getInterruptionEditionTitle = () => ({
+      pre: 'Modification d\'une',
+      type: 'pause',
+      post: 'de la formation :',
+      infos: formatInterruptionPeriod(courseHistory.value.update.interruptionDates.to),
+    });
+
+    const getInterruptionEditionDetails = () => {
+      const { from } = courseHistory.value.update.interruptionDates;
+
+      return `Pause précédemment ${formatInterruptionPeriod(from)}`;
+    };
+
     const getStudyTrackEditionTitle = () => ({
       pre: 'Modification du',
       type: 'parcours',
@@ -286,6 +304,8 @@ export default {
           return { title: getInterruptionTitle() };
         case COURSE_RESTART:
           return { title: getRestartTitle() };
+        case COURSE_INTERRUPTION_EDITION:
+          return { title: getInterruptionEditionTitle(), details: getInterruptionEditionDetails() };
         case SLOT_RESTRICTION:
           return { title: getSlotRestrictionTitle() };
         case STUDY_TRACK_EDITION:

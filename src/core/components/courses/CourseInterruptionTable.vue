@@ -1,10 +1,21 @@
 <template>
-  <ni-simple-table :data="sortedInterruptions" :columns="columns" v-model:pagination="pagination" row-key="_id" />
+  <ni-simple-table :data="sortedInterruptions" :columns="columns" v-model:pagination="pagination" row-key="_id">
+    <template #body="{ props }">
+      <q-tr :props="props">
+        <q-td v-for="col in props.cols" :key="col.name" :props="props" :data-label="col.label" :style="col.style"
+          :class="col.name">
+          <ni-button v-if="col.name === 'actions'" icon="edit" @click="edit(props.row)" />
+          <template v-else>{{ col.value }}</template>
+        </q-td>
+      </q-tr>
+    </template>
+  </ni-simple-table>
 </template>
 
 <script>
 import { computed, ref, toRefs } from 'vue';
 import SimpleTable from '@components/table/SimpleTable';
+import Button from '@components/Button';
 import { DD_MM_YYYY } from '@data/constants';
 import CompaniDate from '@helpers/dates/companiDates';
 import { descendingSortBy } from '@helpers/dates/utils';
@@ -14,12 +25,15 @@ export default {
   name: 'CourseInterruptionTable',
   props: {
     interruptions: { type: Array, default: () => [] },
+    canUpdate: { type: Boolean, default: false },
   },
   components: {
     'ni-simple-table': SimpleTable,
+    'ni-button': Button,
   },
-  setup (props) {
-    const { interruptions } = toRefs(props);
+  emits: ['edit'],
+  setup (props, { emit }) {
+    const { interruptions, canUpdate } = toRefs(props);
 
     const pagination = ref({ page: 1, rowsPerPage: 15 });
 
@@ -37,7 +51,7 @@ export default {
       return formatInterruptionDuration(getInterruptionDuration(row));
     };
 
-    const columns = [
+    const columns = computed(() => [
       {
         name: 'startDate',
         label: 'Date de début',
@@ -58,16 +72,21 @@ export default {
         format: formatDuration,
         align: 'center',
       },
-    ];
+      ...(canUpdate.value ? [{ name: 'actions', label: '', field: '_id', align: 'right' }] : []),
+    ]);
 
     const sortedInterruptions = computed(() => [...interruptions.value].sort(descendingSortBy('startDate')));
+
+    const edit = interruption => emit('edit', interruption);
 
     return {
       // Data
       pagination,
-      columns,
       // Computed
+      columns,
       sortedInterruptions,
+      // Methods
+      edit,
     };
   },
 };

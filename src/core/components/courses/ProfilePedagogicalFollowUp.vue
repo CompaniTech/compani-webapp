@@ -32,7 +32,8 @@
         <ni-primary-button v-if="canUpdateInterruptions" :label="interruptionButtonLabel"
           @click="openCourseInterruptionModal" />
       </div>
-      <course-interruption-table :interruptions="course.interruptions || []" />
+      <course-interruption-table :interruptions="course.interruptions || []" :can-update="canUpdateInterruptions"
+        @edit="openInterruptionEditionModal" />
     </div>
     <div class="q-mt-lg q-mb-xl">
       <p class="text-weight-bold">Feuilles d'émargements</p>
@@ -142,6 +143,11 @@
       :has-ongoing-interruption="hasOngoingInterruption" :min="minInterruptionDate" :loading="interruptionLoading"
       :validations="interruptionValidation.interruptionDate" @submit="interruptOrRestartCourse"
       @hide="resetCourseInterruptionModal" />
+
+    <course-interruption-edition-modal v-model="interruptionEditionModal" :loading="interruptionLoading"
+      v-model:start-date="editedInterruption.startDate" v-model:end-date="editedInterruption.endDate"
+      :validations="interruptionValidation.editedInterruption" @submit="updateInterruption"
+      @hide="resetInterruptionEditionModal" />
   </div>
 </template>
 
@@ -176,6 +182,7 @@ import AttendanceIndicators from '@components/courses/AttendanceIndicators';
 import StudyTrackProgress from '@components/courses/StudyTrackProgress';
 import CourseInterruptionTable from '@components/courses/CourseInterruptionTable';
 import CourseInterruptionModal from '@components/courses/CourseInterruptionModal';
+import CourseInterruptionEditionModal from '@components/courses/CourseInterruptionEditionModal';
 import {
   E_LEARNING,
   SHORT_DURATION_H_MM,
@@ -235,6 +242,7 @@ export default {
     'course-step-list': CourseStepList,
     'course-interruption-table': CourseInterruptionTable,
     'course-interruption-modal': CourseInterruptionModal,
+    'course-interruption-edition-modal': CourseInterruptionEditionModal,
   },
   props: {
     profileId: { type: String, required: true },
@@ -376,6 +384,8 @@ export default {
       courseInterruptionModal,
       interruptionDate,
       interruptionLoading,
+      interruptionEditionModal,
+      editedInterruption,
       interruptionValidation,
       canUpdateInterruptions,
       hasOngoingInterruption,
@@ -385,6 +395,9 @@ export default {
       openCourseInterruptionModal,
       resetCourseInterruptionModal,
       interruptOrRestartCourse,
+      openInterruptionEditionModal,
+      resetInterruptionEditionModal,
+      updateInterruption,
     } = useCourseInterruptions(course, refreshCourse);
 
     const loggedUserIsCourseTrainer = computed(() => course.value.trainers
@@ -735,6 +748,8 @@ export default {
       courseInterruptionModal,
       interruptionDate,
       interruptionLoading,
+      interruptionEditionModal,
+      editedInterruption,
       questionnaires,
       unsubscribedAttendances,
       columns,
@@ -800,6 +815,9 @@ export default {
       openCourseInterruptionModal,
       resetCourseInterruptionModal,
       interruptOrRestartCourse,
+      openInterruptionEditionModal,
+      resetInterruptionEditionModal,
+      updateInterruption,
       get,
       formatQuantity,
       goToQuestionnaireAnswers,
