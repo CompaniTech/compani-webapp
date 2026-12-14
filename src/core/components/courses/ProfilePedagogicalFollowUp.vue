@@ -29,8 +29,8 @@
             Total : <span class="text-weight-bold">{{ interruptionsTotalDuration }}</span>
           </span>
         </div>
-        <ni-primary-button v-if="canUpdateInterruptions" :label="interruptionButtonLabel"
-          @click="openCourseInterruptionModal" />
+        <ni-button v-if="canUpdateInterruptions" class="bg-primary" color="white" icon="add" label="Ajouter une pause"
+          @click="openInterruptionCreationModal" />
       </div>
       <course-interruption-table :interruptions="course.interruptions || []" :can-update="canUpdateInterruptions"
         @edit="openInterruptionEditionModal" />
@@ -139,14 +139,10 @@
       @submit="addCompletionCertificate" :validations="v$.newCompletionCertificate" :trainee-options="traineeOptions"
       :month-options="monthOptions" />
 
-    <course-interruption-modal v-model="courseInterruptionModal" v-model:interruption-date="interruptionDate"
-      :has-ongoing-interruption="hasOngoingInterruption" :min="minInterruptionDate" :loading="interruptionLoading"
-      :validations="interruptionValidation.interruptionDate" @submit="interruptOrRestartCourse"
-      @hide="resetCourseInterruptionModal" />
-
     <course-interruption-edition-modal v-model="interruptionEditionModal" :loading="interruptionLoading"
       v-model:start-date="editedInterruption.startDate" v-model:end-date="editedInterruption.endDate"
-      :validations="interruptionValidation.editedInterruption" @submit="updateInterruption"
+      :validations="interruptionValidation.editedInterruption" @submit="saveInterruption"
+      :type="interruptionModalType"
       @hide="resetInterruptionEditionModal" />
   </div>
 </template>
@@ -175,13 +171,13 @@ import BiColorButton from '@components/BiColorButton';
 import Banner from '@components/Banner';
 import DateInput from '@components/form/DateInput';
 import PrimaryButton from '@components/PrimaryButton';
+import Button from '@components/Button';
 import QuestionnaireQRCodeCell from '@components/courses/QuestionnaireQRCodeCell';
 import CompletionCertificateTable from '@components/table/CompletionCertificateTable';
 import CourseStepList from '@components/courses/CourseStepList';
 import AttendanceIndicators from '@components/courses/AttendanceIndicators';
 import StudyTrackProgress from '@components/courses/StudyTrackProgress';
 import CourseInterruptionTable from '@components/courses/CourseInterruptionTable';
-import CourseInterruptionModal from '@components/courses/CourseInterruptionModal';
 import CourseInterruptionEditionModal from '@components/courses/CourseInterruptionEditionModal';
 import {
   E_LEARNING,
@@ -238,10 +234,10 @@ export default {
     'ni-questionnaire-qrcode-cell': QuestionnaireQRCodeCell,
     'completion-certificate-table': CompletionCertificateTable,
     'ni-primary-button': PrimaryButton,
+    'ni-button': Button,
     'completion-certificate-addition-modal': CompletionCertificateAdditionModal,
     'course-step-list': CourseStepList,
     'course-interruption-table': CourseInterruptionTable,
-    'course-interruption-modal': CourseInterruptionModal,
     'course-interruption-edition-modal': CourseInterruptionEditionModal,
   },
   props: {
@@ -381,23 +377,17 @@ export default {
     const v$ = useVuelidate(rules, { newCompletionCertificate });
 
     const {
-      courseInterruptionModal,
-      interruptionDate,
       interruptionLoading,
       interruptionEditionModal,
+      interruptionModalType,
       editedInterruption,
       interruptionValidation,
       canUpdateInterruptions,
-      hasOngoingInterruption,
       interruptionsTotalDuration,
-      interruptionButtonLabel,
-      minInterruptionDate,
-      openCourseInterruptionModal,
-      resetCourseInterruptionModal,
-      interruptOrRestartCourse,
+      openInterruptionCreationModal,
       openInterruptionEditionModal,
       resetInterruptionEditionModal,
-      updateInterruption,
+      saveInterruption,
     } = useCourseInterruptions(course, refreshCourse);
 
     const loggedUserIsCourseTrainer = computed(() => course.value.trainers
@@ -745,10 +735,9 @@ export default {
       v$,
       interruptionValidation,
       // Data
-      courseInterruptionModal,
-      interruptionDate,
       interruptionLoading,
       interruptionEditionModal,
+      interruptionModalType,
       editedInterruption,
       questionnaires,
       unsubscribedAttendances,
@@ -781,9 +770,6 @@ export default {
       // Computed
       interruptionsTotalDuration,
       canUpdateInterruptions,
-      hasOngoingInterruption,
-      interruptionButtonLabel,
-      minInterruptionDate,
       canUpdateAttendances,
       displayIndicators,
       displayStudyTrackProgress,
@@ -812,12 +798,10 @@ export default {
       hasCompletionCertificate,
       traineeOptions,
       // Methods
-      openCourseInterruptionModal,
-      resetCourseInterruptionModal,
-      interruptOrRestartCourse,
+      openInterruptionCreationModal,
       openInterruptionEditionModal,
       resetInterruptionEditionModal,
-      updateInterruption,
+      saveInterruption,
       get,
       formatQuantity,
       goToQuestionnaireAnswers,

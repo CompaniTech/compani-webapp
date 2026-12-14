@@ -6,7 +6,7 @@
     </div>
     <q-input borderless dense :model-value="inputDate" bg-color="white" @update:model-value="input" :error="error"
       :placeholder="placeholder" :disable="disable" :class="{ 'borders': inModal }" :error-message="errorMessage"
-      @blur="blur" ref="dateInput" @focus="focus">
+      @blur="blur" ref="dateInput" @focus="focus" :clearable="clearable">
       <template #append>
         <q-icon name="event" class="cursor-pointer" @click="openDateMenu" color="copper-grey-500">
           <q-menu ref="qDateMenu" anchor="bottom right" self="top right" @hide="closeDateMenu">
@@ -37,6 +37,7 @@ export default {
     requiredField: { type: Boolean, default: false },
     contentClass: { type: String, default: '' },
     placeholder: { type: String, default: 'jj/mm/yyyy' },
+    clearable: { type: Boolean, default: false },
   },
   emits: ['blur', 'focus', 'update:model-value'],
   data () {
@@ -81,7 +82,10 @@ export default {
     },
     input (value) {
       try {
-        if (!value) return '';
+        if (!value) {
+          if (this.clearable) this.update('');
+          return '';
+        }
 
         const date = CompaniDate(value, DD_MM_YYYY);
         this.update(date.toISO());

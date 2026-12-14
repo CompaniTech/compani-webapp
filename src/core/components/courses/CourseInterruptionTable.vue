@@ -1,7 +1,7 @@
 <template>
   <ni-simple-table :data="sortedInterruptions" :columns="columns" v-model:pagination="pagination" row-key="_id">
     <template #body="{ props }">
-      <q-tr :props="props">
+      <q-tr :props="props" class="bg-white q-pa-sm">
         <q-td v-for="col in props.cols" :key="col.name" :props="props" :data-label="col.label" :style="col.style"
           :class="col.name">
           <ni-button v-if="col.name === 'actions'" icon="edit" @click="edit(props.row)" />
@@ -91,3 +91,9 @@ export default {
   },
 };
 </script>
+
+<style lang="sass" scoped>
+:deep(.q-table)
+  border-collapse: separate
+  border-spacing: 0 4px
+</style>

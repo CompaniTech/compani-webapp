@@ -42,6 +42,7 @@ import {
   TRAINER_ROLE_UPDATE,
   COURSE_INTERRUPTION,
   COURSE_RESTART,
+  COURSE_INTERRUPTION_ADDITION,
   COURSE_INTERRUPTION_EDITION,
   SLOT_RESTRICTION,
   STUDY_TRACK_EDITION,
@@ -250,6 +251,13 @@ export default {
       ? `du ${CompaniDate(startDate).format(DD_MM_YYYY)} au ${CompaniDate(endDate).format(DD_MM_YYYY)}`
       : `à partir du ${CompaniDate(startDate).format(DD_MM_YYYY)}`);
 
+    const getInterruptionAdditionTitle = () => ({
+      pre: 'Ajout d\'une',
+      type: 'pause',
+      post: 'de la formation :',
+      infos: formatInterruptionPeriod(courseHistory.value.update.interruptionDates.to),
+    });
+
     const getInterruptionEditionTitle = () => ({
       pre: 'Modification d\'une',
       type: 'pause',
@@ -304,6 +312,8 @@ export default {
           return { title: getInterruptionTitle() };
         case COURSE_RESTART:
           return { title: getRestartTitle() };
+        case COURSE_INTERRUPTION_ADDITION:
+          return { title: getInterruptionAdditionTitle() };
         case COURSE_INTERRUPTION_EDITION:
           return { title: getInterruptionEditionTitle(), details: getInterruptionEditionDetails() };
         case SLOT_RESTRICTION:
