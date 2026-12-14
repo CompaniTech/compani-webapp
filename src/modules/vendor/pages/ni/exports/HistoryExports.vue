@@ -8,6 +8,10 @@
     </div>
     <q-btn label="Exporter" no-caps unelevated text-color="white" color="primary" icon="import_export"
       @click="exportCsv" :disable="loading || v$.dateRange.$error" :loading="loading" />
+    <div class="q-mt-xl">
+      <div class="text-h6 q-mb-sm">Exports enregistrés</div>
+      <saved-exports />
+    </div>
   </q-page>
 </template>
 
@@ -24,6 +28,7 @@ import { VENDOR_EXPORT_HISTORY_TYPES, COURSE } from '@data/constants';
 import { minDate, maxDate } from '@helpers/vuelidateCustomVal';
 import { downloadFile } from '@helpers/file';
 import CompaniDate from '@helpers/dates/companiDates';
+import SavedExports from 'src/modules/vendor/components/assistant/SavedExports';
 
 export default {
   name: 'History',
@@ -31,6 +36,7 @@ export default {
     'ni-title-header': TitleHeader,
     'ni-select': Select,
     'ni-date-range': DateRange,
+    'saved-exports': SavedExports,
   },
   setup () {
     const metaInfo = { title: 'Historique' };

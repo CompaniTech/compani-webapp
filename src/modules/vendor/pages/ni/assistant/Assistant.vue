@@ -42,6 +42,12 @@
         <pre class="assistant-spec">{{ specJson }}</pre>
       </q-expansion-item>
     </template>
+    <assistant-result v-if="response" :response="response" class="q-mt-xl">
+      <template #actions>
+        <q-btn label="Enregistrer cet export" no-caps unelevated outline color="primary" icon="bookmark_border"
+          @click="queryModal = true" data-cy="assistant-save-query" />
+      </template>
+    </assistant-result>
 
     <query-creation-modal v-model="queryModal" :candidate="queryCandidate" :loading="savingQuery"
       @submit="saveQuery" @hide="queryModal = false" />
@@ -56,11 +62,11 @@ import { PENDING } from '@data/constants';
 import Assistant from '@api/Assistant';
 import TitleHeader from '@components/TitleHeader';
 import PrimaryButton from '@components/PrimaryButton';
-import SimpleTable from '@components/table/SimpleTable';
 import { NotifyNegative, NotifyPositive } from '@components/popup/notify';
 import { downloadCsv } from '@helpers/file';
 import { formatQuantity } from '@helpers/utils';
 import { buildTable, toCsvRows } from '@helpers/assistant';
+import AssistantResult from 'src/modules/vendor/components/assistant/AssistantResult';
 import QueryCreationModal from 'src/modules/vendor/components/assistant/QueryCreationModal';
 
 const QUESTION_MIN_LENGTH = 3;
@@ -79,7 +85,7 @@ export default {
   components: {
     'ni-title-header': TitleHeader,
     'ni-primary-button': PrimaryButton,
-    'ni-simple-table': SimpleTable,
+    'assistant-result': AssistantResult,
     'query-creation-modal': QueryCreationModal,
   },
   setup () {
@@ -121,7 +127,7 @@ export default {
       question: question.value.trim(),
       collection: get(response.value, 'spec.collection'),
       pipeline: get(response.value, 'spec.pipeline', []),
-      scope: scope.value,
+      scope: get(response.value, 'result.scope', ''),
       parameterCandidates: get(response.value, 'parameterCandidates', []),
     }));
 
@@ -164,10 +170,6 @@ export default {
       }
     };
 
-    const exportCsv = () => {
-      downloadCsv(toCsvRows(columns.value, rows.value), 'assistant.csv');
-    };
-
     const saveQuery = async ({ title, question: queryQuestion, params }) => {
       try {
         savingQuery.value = true;
@@ -177,7 +179,7 @@ export default {
           question: queryQuestion,
           collection: response.value.spec.collection,
           pipeline: response.value.spec.pipeline,
-          scope: scope.value,
+          scope: queryCandidate.value.scope,
           params,
         });
 
@@ -205,28 +207,11 @@ export default {
       savingQuery,
       // Computed
       isQuestionValid,
-      columns,
-      rows,
-      summary,
-      scope,
-      isLimited,
-      specJson,
       queryCandidate,
       // Methods
       submit,
-      exportCsv,
       saveQuery,
     };
   },
 };
 </script>
-
-<style lang="sass" scoped>
-.assistant-spec
-  max-height: 400px
-  overflow: auto
-  background-color: $grey-2
-  padding: 8px
-  font-size: 12px
-  white-space: pre-wrap
-</style>
