@@ -22,8 +22,12 @@
     <template v-if="response">
       <div class="q-mt-xl row items-center justify-between q-mb-md">
         <div class="text-weight-bold" data-cy="assistant-summary">{{ summary }}</div>
-        <q-btn v-if="rows.length" label="Exporter en CSV" no-caps unelevated outline color="primary"
-          icon="file_download" @click="exportCsv" data-cy="assistant-export" />
+        <div class="row q-gutter-sm">
+          <q-btn v-if="rows.length" label="Exporter en CSV" no-caps unelevated outline color="primary"
+            icon="file_download" @click="exportCsv" data-cy="assistant-export" />
+          <q-btn label="Enregistrer cet export" no-caps unelevated outline color="primary"
+            icon="bookmark_border" @click="queryModal = true" data-cy="assistant-save-query" />
+        </div>
       </div>
       <div v-if="scope" class="q-mb-md" data-cy="assistant-scope">
         <span class="text-weight-bold">Périmètre interrogé :</span> {{ scope }}
@@ -38,6 +42,9 @@
         <pre class="assistant-spec">{{ specJson }}</pre>
       </q-expansion-item>
     </template>
+
+    <query-creation-modal v-model="queryModal" :candidate="queryCandidate" :loading="savingQuery"
+      @submit="saveQuery" @hide="queryModal = false" />
   </q-page>
 </template>
 
@@ -45,15 +52,16 @@
 import { useMeta } from 'quasar';
 import { computed, onBeforeUnmount, ref } from 'vue';
 import get from 'lodash/get';
+import { PENDING } from '@data/constants';
 import Assistant from '@api/Assistant';
 import TitleHeader from '@components/TitleHeader';
 import PrimaryButton from '@components/PrimaryButton';
 import SimpleTable from '@components/table/SimpleTable';
-import { NotifyNegative } from '@components/popup/notify';
+import { NotifyNegative, NotifyPositive } from '@components/popup/notify';
 import { downloadCsv } from '@helpers/file';
 import { formatQuantity } from '@helpers/utils';
 import { buildTable, toCsvRows } from '@helpers/assistant';
-import { PENDING } from '@data/constants';
+import QueryCreationModal from 'src/modules/vendor/components/assistant/QueryCreationModal';
 
 const QUESTION_MIN_LENGTH = 3;
 const QUESTION_MAX_LENGTH = 500;
@@ -72,6 +80,7 @@ export default {
     'ni-title-header': TitleHeader,
     'ni-primary-button': PrimaryButton,
     'ni-simple-table': SimpleTable,
+    'query-creation-modal': QueryCreationModal,
   },
   setup () {
     const metaInfo = { title: 'Assistant' };
@@ -82,6 +91,8 @@ export default {
     const loading = ref(false);
     const errorMessage = ref('');
     const response = ref(null);
+    const queryModal = ref(false);
+    const savingQuery = ref(false);
 
     const isQuestionValid = computed(() => {
       const { length } = question.value.trim();
@@ -105,6 +116,14 @@ export default {
     const scope = computed(() => get(response.value, 'result.scope', ''));
 
     const specJson = computed(() => JSON.stringify(get(response.value, 'spec', {}), null, 2));
+
+    const queryCandidate = computed(() => ({
+      question: question.value.trim(),
+      collection: get(response.value, 'spec.collection'),
+      pipeline: get(response.value, 'spec.pipeline', []),
+      scope: scope.value,
+      parameterCandidates: get(response.value, 'parameterCandidates', []),
+    }));
 
     const waitForAnswer = async (questionId) => {
       const answer = await Assistant.getAnswer(questionId);
@@ -149,6 +168,30 @@ export default {
       downloadCsv(toCsvRows(columns.value, rows.value), 'assistant.csv');
     };
 
+    const saveQuery = async ({ title, question: queryQuestion, params }) => {
+      try {
+        savingQuery.value = true;
+
+        await Assistant.saveQuery({
+          title,
+          question: queryQuestion,
+          collection: response.value.spec.collection,
+          pipeline: response.value.spec.pipeline,
+          scope: scope.value,
+          params,
+        });
+
+        queryModal.value = false;
+        NotifyPositive('Export enregistré.');
+      } catch (e) {
+        console.error(e);
+        if (e.status === 400) return NotifyNegative(get(e, 'data.message') || 'Export refusé.');
+        NotifyNegative('Erreur lors de l\'enregistrement de l\'export.');
+      } finally {
+        savingQuery.value = false;
+      }
+    };
+
     onBeforeUnmount(() => { isLeaving = true; });
 
     return {
@@ -158,6 +201,8 @@ export default {
       loading,
       errorMessage,
       response,
+      queryModal,
+      savingQuery,
       // Computed
       isQuestionValid,
       columns,
@@ -166,9 +211,11 @@ export default {
       scope,
       isLimited,
       specJson,
+      queryCandidate,
       // Methods
       submit,
       exportCsv,
+      saveQuery,
     };
   },
 };
