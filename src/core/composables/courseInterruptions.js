@@ -21,7 +21,7 @@ export const useCourseInterruptions = (course, refreshCourse) => {
     { editedInterruption }
   );
 
-  const canUpdateInterruptions = computed(() => isVendorInterface && !isArchived.value &&
+  const canUpdateInterruptions = computed(() => isVendorInterface &&
     [VENDOR_ADMIN, TRAINING_ORGANISATION_MANAGER].includes(vendorRole.value));
 
   const interruptionsTotalDuration = computed(() => {
@@ -34,11 +34,15 @@ export const useCourseInterruptions = (course, refreshCourse) => {
   });
 
   const openInterruptionCreationModal = () => {
+    if (isArchived.value) return NotifyWarning('Vous ne pouvez pas ajouter de pause à une formation archivée.');
+
     interruptionModalType.value = CREATION;
     interruptionEditionModal.value = true;
   };
 
   const openInterruptionEditionModal = (interruption) => {
+    if (isArchived.value) return NotifyWarning('Vous ne pouvez pas modifier les pauses d’une formation archivée.');
+
     const { _id, startDate, endDate } = interruption;
     editedInterruption.value = { _id, startDate, endDate: endDate || '' };
     interruptionModalType.value = EDITION;
