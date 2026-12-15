@@ -139,6 +139,12 @@ export default {
       payload
     );
   },
+  async addInterruption (courseId, payload) {
+    await alenviAxios.post(`${process.env.API_HOSTNAME}/courses/${courseId}/interruptions`, payload);
+  },
+  async updateInterruption (courseId, interruptionId, payload) {
+    await alenviAxios.put(`${process.env.API_HOSTNAME}/courses/${courseId}/interruptions/${interruptionId}`, payload);
+  },
   async deleteBillingPurchase (courseId, billingPurchaseId) {
     await alenviAxios.delete(`${process.env.API_HOSTNAME}/courses/${courseId}/billingpurchases/${billingPurchaseId}`);
   },

@@ -418,7 +418,7 @@ export default {
       }];
     });
 
-    const isCourseInterrupted = computed(() => isInterrupted(course.value.interruptionDates));
+    const isCourseInterrupted = computed(() => isInterrupted(course.value.interruptions));
 
     const setEditedBill = (bill, addMaturityDate = false) => {
       originalPayer.value = get(bill, 'payer._id');

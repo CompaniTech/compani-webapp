@@ -194,7 +194,7 @@ export default {
 
         for (const bill of bills) {
           if (!bill.hasCourseAction) courseBillsWithoutAction.value.push(bill);
-          else if (isInterrupted(bill.course.interruptionDates)) courseBillsFromInterruptedCourses.value.push(bill);
+          else if (isInterrupted(bill.course.interruptions)) courseBillsFromInterruptedCourses.value.push(bill);
           else courseBillsToValidate.value.push(bill);
         }
 

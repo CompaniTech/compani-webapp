@@ -391,7 +391,7 @@ export default {
       return { billedPrice: toFixedToFloat(billedPrice), validatedPrice: toFixedToFloat(validatedPrice) };
     });
 
-    const isCourseInterrupted = computed(() => isInterrupted(course.value.interruptionDates));
+    const isCourseInterrupted = computed(() => isInterrupted(course.value.interruptions));
 
     const saveTmp = (path) => { tmpInput.value = course.value[path]; };
 

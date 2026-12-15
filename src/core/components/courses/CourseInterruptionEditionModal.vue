@@ -1,11 +1,10 @@
 <template>
   <ni-modal :model-value="modelValue" @hide="hide" @update:model-value="input">
     <template #title><span class="text-weight-bold">{{ title }}</span></template>
-    <ni-banner v-if="!hasOngoingInterruption" class="bg-copper-grey-100">
-      <template #message>Vous ne pourrez plus créer de factures une fois la formation en pause.</template>
-    </ni-banner>
-    <ni-date-input :caption="caption" :model-value="interruptionDate" @update:model-value="update" in-modal
-      required-field :min="min" :error="validations.$error" @blur="validations.$touch" last />
+    <ni-date-input caption="Date de début" :model-value="startDate" @update:model-value="update($event, 'startDate')"
+      in-modal required-field :error="validations.startDate.$error" @blur="validations.startDate.$touch" />
+    <ni-date-input caption="Date de fin" :model-value="endDate" @update:model-value="update($event, 'endDate')"
+      in-modal :min="startDate" clearable last />
     <template #footer>
       <ni-button class="full-width modal-btn bg-primary" :label="title" color="white" :loading="loading"
         @click="submit" />
@@ -17,44 +16,40 @@
 import { computed, toRefs } from 'vue';
 import Modal from '@components/modal/Modal';
 import Button from '@components/Button';
-import Banner from '@components/Banner';
 import DateInput from '@components/form/DateInput';
+import { CREATION, EDITION } from '@data/constants';
 
 export default {
-  name: 'CourseInterruptionModal',
+  name: 'CourseInterruptionEditionModal',
   props: {
     modelValue: { type: Boolean, default: false },
-    hasOngoingInterruption: { type: Boolean, default: false },
-    min: { type: String, default: '' },
-    interruptionDate: { type: String, default: '' },
+    startDate: { type: String, default: '' },
+    endDate: { type: String, default: '' },
     validations: { type: Object, default: () => ({}) },
     loading: { type: Boolean, default: false },
+    type: { type: String, default: CREATION },
   },
   components: {
     'ni-modal': Modal,
     'ni-button': Button,
-    'ni-banner': Banner,
     'ni-date-input': DateInput,
   },
-  emits: ['hide', 'update:model-value', 'submit', 'update:interruption-date'],
+  emits: ['hide', 'update:model-value', 'submit', 'update:start-date', 'update:end-date'],
   setup (props, { emit }) {
-    const { hasOngoingInterruption } = toRefs(props);
+    const { type } = toRefs(props);
 
-    const title = computed(() => (
-      hasOngoingInterruption.value ? 'Reprendre la formation' : 'Mettre en pause la formation'
-    ));
+    const isEdition = computed(() => type.value === EDITION);
 
-    const caption = computed(() => (hasOngoingInterruption.value ? 'Date de reprise' : 'Date de pause'));
+    const title = computed(() => (isEdition.value ? 'Modifier la pause' : 'Ajouter une pause'));
 
     const hide = () => emit('hide');
     const input = event => emit('update:model-value', event);
     const submit = () => emit('submit');
-    const update = event => emit('update:interruption-date', event);
+    const update = (event, path) => emit(path === 'startDate' ? 'update:start-date' : 'update:end-date', event);
 
     return {
       // Computed
       title,
-      caption,
       // Methods
       hide,
       input,
