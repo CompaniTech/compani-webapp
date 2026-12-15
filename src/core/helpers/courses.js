@@ -100,9 +100,12 @@ export const getInterruptionDuration = (interruption) => {
   const endDate = (interruption.endDate ? CompaniDate(interruption.endDate) : CompaniDate()).startOf('day');
   if (!endDate.isAfter(startDate)) return { months: 0, days: 0 };
 
-  const { months, days } = CompaniDuration(endDate.diff(startDate, 'months')).toMonthAndDaysObject();
+  const { year: startYear, month: startMonth } = startDate.getUnits(['year', 'month']);
+  const { year: endYear, month: endMonth } = endDate.getUnits(['year', 'month']);
+  const monthsDiff = (endYear - startYear) * 12 + (endMonth - startMonth);
+  const months = startDate.add(`P${monthsDiff}M`).isAfter(endDate) ? monthsDiff - 1 : monthsDiff;
 
-  return { months, days: Math.round(days) }; // rounding absorbs the ±1h of DST changes
+  return { months, days: CompaniDuration(endDate.diff(startDate.add(`P${months}M`), 'days')).asDays() };
 };
 
 export const formatInterruptionDuration = ({ months, days }) => {
