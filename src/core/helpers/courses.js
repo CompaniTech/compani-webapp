@@ -100,19 +100,16 @@ export const getInterruptionDuration = (interruption) => {
   const endDate = (interruption.endDate ? CompaniDate(interruption.endDate) : CompaniDate()).startOf('day');
   if (!endDate.isAfter(startDate)) return { months: 0, days: 0 };
 
-  const { year: startYear, month: startMonth } = startDate.getUnits(['year', 'month']);
-  const { year: endYear, month: endMonth } = endDate.getUnits(['year', 'month']);
-  const monthsDiff = (endYear - startYear) * 12 + (endMonth - startMonth);
-  const months = startDate.add(`P${monthsDiff}M`).isAfter(endDate) ? monthsDiff - 1 : monthsDiff;
+  const { months, days } = CompaniDuration(endDate.diff(startDate, 'months')).toMonthAndDaysObject();
 
-  return { months, days: CompaniDuration(endDate.diff(startDate.add(`P${months}M`), 'days')).asDays() };
+  return { months, days: Math.round(days) }; // rounding absorbs the ±1h of DST changes
 };
 
 export const formatInterruptionDuration = ({ months, days }) => {
   if (!months) return formatQuantity('jour', days);
-  if (!days) return formatQuantity('mois', months, '');
+  if (!days) return `${months} mois`;
 
-  return `${formatQuantity('mois', months, '')} ${formatQuantity('jour', days)}`;
+  return `${months} mois ${formatQuantity('jour', days)}`;
 };
 
 export const isCoursePriceExceeded = (prices, validatedBillsAmount, billsToValidateAmount) => {

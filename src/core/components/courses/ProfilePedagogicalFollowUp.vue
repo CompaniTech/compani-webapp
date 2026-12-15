@@ -32,7 +32,7 @@
         <ni-button v-if="canUpdateInterruptions" class="bg-primary" color="white" icon="add" label="Ajouter une pause"
           @click="openInterruptionCreationModal" />
       </div>
-      <course-interruption-table :interruptions="course.interruptions || []" :can-update="canUpdateInterruptions"
+      <course-interruption-table :interruptions="course.interruptions" :can-update="canUpdateInterruptions"
         @edit="openInterruptionEditionModal" />
     </div>
     <div class="q-mt-lg q-mb-xl">
@@ -142,8 +142,7 @@
     <course-interruption-edition-modal v-model="interruptionEditionModal" :loading="interruptionLoading"
       v-model:start-date="editedInterruption.startDate" v-model:end-date="editedInterruption.endDate"
       :validations="interruptionValidation.editedInterruption" @submit="saveInterruption"
-      :type="interruptionModalType"
-      @hide="resetInterruptionEditionModal" />
+      :type="interruptionModalType" @hide="resetInterruptionEditionModal" />
   </div>
 </template>
 
