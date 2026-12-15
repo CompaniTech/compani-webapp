@@ -2,12 +2,9 @@ import CompaniDate from '@helpers/dates/companiDates';
 import { DD_MM_YYYY } from '@data/constants';
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/;
-export const ASSISTANT_ROW_KEY = '__row';
 
 const isPlainObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 
-// Aplatit un document imbriqué en { 'chemin.du.champ': valeur }.
-// Les tableaux d'objets (champs liste joints) sont fusionnés par chemin : [{ a: 1 }, { a: 2 }] -> { a: [1, 2] }.
 const flatten = (node, prefix = '') => {
   if (Array.isArray(node)) {
     if (!node.length) return { [prefix]: [] };
@@ -45,11 +42,10 @@ export const formatCell = (value) => {
   return String(value);
 };
 
-// Colonnes (une par chemin de champ, dans l'ordre d'apparition) et lignes prêtes pour le tableau.
 export const buildTable = (documents) => {
   const columnNames = [];
   const rows = documents.map((document, index) => {
-    const row = { [ASSISTANT_ROW_KEY]: index };
+    const row = { rowId: index };
     for (const [path, value] of Object.entries(flatten(document))) {
       if (!columnNames.includes(path)) columnNames.push(path);
       row[path] = formatCell(value);
@@ -63,8 +59,6 @@ export const buildTable = (documents) => {
   return { columns, rows };
 };
 
-// Une cellule commençant par = @ + - suivi d'autre chose qu'un chiffre serait interprétée comme une formule par un
-// tableur : on la neutralise. Les cellules contenant ; " ou un retour à la ligne sont entre guillemets.
 export const toCsvCell = (value) => {
   const text = String(value ?? '');
   const safeText = /^[=@]|^[+-](?!\d)/.test(text) ? `'${text}` : text;

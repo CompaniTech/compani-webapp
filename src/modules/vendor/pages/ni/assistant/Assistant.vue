@@ -31,7 +31,7 @@
       <q-banner v-if="isLimited" rounded class="bg-orange-1 q-mb-md">
         Résultat limité à {{ response.spec.limit }} lignes : affinez votre question pour voir la suite.
       </q-banner>
-      <ni-simple-table v-if="rows.length" :data="rows" :columns="columns" :row-key="ASSISTANT_ROW_KEY"
+      <ni-simple-table v-if="rows.length" :data="rows" :columns="columns" row-key="rowId"
         :pagination="{ rowsPerPage: 0 }" hide-bottom />
       <q-expansion-item class="q-mt-lg" label="Détail de la requête (pour vérifier ce qui a été exécuté)"
         icon="code">
@@ -51,7 +51,8 @@ import PrimaryButton from '@components/PrimaryButton';
 import SimpleTable from '@components/table/SimpleTable';
 import { NotifyNegative } from '@components/popup/notify';
 import { downloadCsv } from '@helpers/file';
-import { buildTable, toCsvRows, ASSISTANT_ROW_KEY } from '@helpers/assistant';
+import { formatQuantity } from '@helpers/utils';
+import { buildTable, toCsvRows } from '@helpers/assistant';
 
 const QUESTION_MIN_LENGTH = 3;
 const QUESTION_MAX_LENGTH = 500;
@@ -86,7 +87,7 @@ export default {
       if (!response.value) return '';
       if (!rows.value.length) return 'Aucun résultat';
 
-      return `${rows.value.length} résultat${rows.value.length > 1 ? 's' : ''}`;
+      return formatQuantity('résultat', rows.value.length);
     });
 
     const isLimited = computed(() => !!get(response.value, 'spec.limit'));
@@ -128,7 +129,6 @@ export default {
     return {
       // Data
       QUESTION_MAX_LENGTH,
-      ASSISTANT_ROW_KEY,
       question,
       loading,
       errorMessage,
