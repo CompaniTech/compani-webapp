@@ -66,7 +66,7 @@
       @hide="resetNewTraineeAttendance" :loading="attendanceModalLoading"
       :validation="attendanceValidations.newTraineeAttendance" :trainee-filter-options="traineeFilterOptions"
       v-model:new-trainee-attendance="newTraineeAttendance" :trainees="traineesWithAttendance" @submit="addTrainee"
-      :logged-trainer-id="loggedTrainerId" />
+      :logged-trainer-id="loggedTrainerId" :attendances="attendances" />
 
     <upload-csv-modal v-model="csvUploadModal" @hide="resetCsvUploadModal" @submit="uploadSlotsCsv"
       v-model:csv="csv" :loading="csvLoading" :validations="courseSlotValidations.csv" :constraints="constraints" />

@@ -7,7 +7,7 @@
       @update:model-value="update($event, 'trainee')" caption="Participant·e" in-modal
       :error="validation.trainee.$error" :error-message="REQUIRED_LABEL" required-field />
     <div class="row q-pb-md">
-      <ni-option-group :model-value="newTraineeAttendance.attendances" :error-message="REQUIRED_LABEL" required-field
+      <ni-option-group :model-value="displayedAttendances" :error-message="REQUIRED_LABEL" required-field
         :options="slotsOptions" :error="validation.attendances.$error" type="checkbox" inline
         caption="Selectionner les créneaux auxquels a été présent·e le/la participant·e"
         @update:model-value="update($event, 'attendances')" />
@@ -38,6 +38,7 @@ export default {
     trainees: { type: Array, default: () => [] },
     traineeFilterOptions: { type: Array, default: () => [] },
     newTraineeAttendance: { type: Object, default: () => ({}) },
+    attendances: { type: Array, default: () => [] },
     validation: { type: Object, default: () => ({}) },
     loggedTrainerId: { type: String, default: '' },
   },
@@ -49,15 +50,21 @@ export default {
   },
   emits: ['hide', 'update:model-value', 'update:new-trainee-attendance', 'submit'],
   setup (props, { emit }) {
-    const { course, newTraineeAttendance, loggedTrainerId } = toRefs(props);
+    const { course, newTraineeAttendance, loggedTrainerId, attendances } = toRefs(props);
 
     const isOtherTrainerSlot = slot => !!loggedTrainerId.value &&
       !(slot.trainers || []).some(trainer => trainer._id === loggedTrainerId.value);
 
+    const getAttendedSlotIds = trainee => attendances.value.filter(a => a.trainee === trainee).map(a => a.courseSlot);
+
+    const attendedSlotIds = computed(() => getAttendedSlotIds(newTraineeAttendance.value.trainee));
+
+    const displayedAttendances = computed(() => [...newTraineeAttendance.value.attendances, ...attendedSlotIds.value]);
+
     const slotsOptions = computed(() => course.value.slots.map(s => ({
       label: `${CompaniDate(s.startDate).format(`${DD_MM_YYYY} ${HH_MM}`)} - ${CompaniDate(s.endDate).format(HH_MM)}`,
       value: s._id,
-      disable: isOtherTrainerSlot(s),
+      disable: isOtherTrainerSlot(s) || attendedSlotIds.value.includes(s._id),
     })));
 
     const hide = () => emit('hide');
@@ -65,7 +72,10 @@ export default {
     const input = event => emit('update:model-value', event);
 
     const update = (event, path) => {
-      emit('update:new-trainee-attendance', set({ ...newTraineeAttendance.value }, path, event));
+      const value = set({ ...newTraineeAttendance.value }, path, event);
+      const attendedSlots = getAttendedSlotIds(value.trainee);
+      value.attendances = value.attendances.filter(slotId => !attendedSlots.includes(slotId));
+      emit('update:new-trainee-attendance', value);
     };
 
     const submit = () => emit('submit');
@@ -75,6 +85,7 @@ export default {
       REQUIRED_LABEL,
       // Computed
       slotsOptions,
+      displayedAttendances,
       // Methods
       hide,
       input,

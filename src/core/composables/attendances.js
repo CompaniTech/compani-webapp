@@ -53,7 +53,9 @@ export const useAttendances = (course, isClientInterface, canUpdate, loggedUser,
   const traineeFilterOptions = computed(() => {
     const formattedTrainees = formatAndSortIdentityOptions(potentialTrainees.value);
 
-    return formattedTrainees.filter(trainee => !traineesWithAttendance.value.map(t => t._id).includes(trainee.value));
+    const registeredTraineeIds = course.value.trainees.map(t => t._id);
+
+    return formattedTrainees.filter(trainee => !registeredTraineeIds.includes(trainee.value));
   });
 
   const disableCheckbox = computed(() => loading.value || !canUpdate.value || !!course.value.archivedAt);
