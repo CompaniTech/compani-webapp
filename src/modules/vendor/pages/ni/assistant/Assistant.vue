@@ -43,7 +43,7 @@
 
 <script>
 import { useMeta } from 'quasar';
-import { computed, ref } from 'vue';
+import { computed, onBeforeUnmount, ref } from 'vue';
 import get from 'lodash/get';
 import Assistant from '@api/Assistant';
 import TitleHeader from '@components/TitleHeader';
@@ -53,9 +53,18 @@ import { NotifyNegative } from '@components/popup/notify';
 import { downloadCsv } from '@helpers/file';
 import { formatQuantity } from '@helpers/utils';
 import { buildTable, toCsvRows } from '@helpers/assistant';
+import { PENDING } from '@data/constants';
 
 const QUESTION_MIN_LENGTH = 3;
 const QUESTION_MAX_LENGTH = 500;
+const POLLING_DELAY_MS = 2000;
+const DEFAULT_ERRORS = {
+  400: 'Impossible de répondre à cette question.',
+  429: 'Trop de questions en cours : réessayez dans un instant.',
+  503: 'L\'assistant est momentanément indisponible ou a mis trop de temps à répondre. Réessayez.',
+};
+
+const sleep = delay => new Promise((resolve) => { setTimeout(resolve, delay); });
 
 export default {
   name: 'Assistant',
@@ -68,6 +77,7 @@ export default {
     const metaInfo = { title: 'Assistant' };
     useMeta(metaInfo);
 
+    let isLeaving = false;
     const question = ref('');
     const loading = ref(false);
     const errorMessage = ref('');
@@ -96,6 +106,24 @@ export default {
 
     const specJson = computed(() => JSON.stringify(get(response.value, 'spec', {}), null, 2));
 
+    const waitForAnswer = async (questionId) => {
+      const answer = await Assistant.getAnswer(questionId);
+      if (answer.status !== PENDING || isLeaving) return answer;
+
+      await sleep(POLLING_DELAY_MS);
+
+      return waitForAnswer(questionId);
+    };
+
+    const showError = (statusCode, message) => {
+      if (DEFAULT_ERRORS[statusCode]) {
+        errorMessage.value = message || DEFAULT_ERRORS[statusCode];
+        return;
+      }
+
+      NotifyNegative('Erreur lors de l\'interrogation de l\'assistant.');
+    };
+
     const submit = async () => {
       if (!isQuestionValid.value || loading.value) return;
 
@@ -104,19 +132,14 @@ export default {
         errorMessage.value = '';
         response.value = null;
 
-        response.value = await Assistant.ask({ question: question.value.trim() });
+        const { taskId } = await Assistant.ask({ question: question.value.trim() });
+        const answer = await waitForAnswer(taskId);
+
+        if (answer.status === 'done') response.value = answer.response;
+        if (answer.status === 'error') showError(answer.error.statusCode, answer.error.message);
       } catch (e) {
         console.error(e);
-        if (e.status === 400) {
-          errorMessage.value = get(e, 'data.message') || 'Impossible de répondre à cette demande.';
-          return;
-        }
-        if (e.status === 503) {
-          errorMessage.value = get(e, 'data.message') ||
-            'L\'assistant est momentanément indisponible ou a mis trop de temps à répondre. Réessayez.';
-          return;
-        }
-        NotifyNegative('Erreur lors de l\'interrogation de l\'assistant.');
+        showError(e.status, get(e, 'data.message'));
       } finally {
         loading.value = false;
       }
@@ -125,6 +148,8 @@ export default {
     const exportCsv = () => {
       downloadCsv(toCsvRows(columns.value, rows.value), 'assistant.csv');
     };
+
+    onBeforeUnmount(() => { isLeaving = true; });
 
     return {
       // Data
