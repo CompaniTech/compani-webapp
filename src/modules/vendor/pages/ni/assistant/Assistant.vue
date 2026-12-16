@@ -5,13 +5,13 @@
       <template #avatar>
         <q-icon name="info" color="primary" />
       </template>
-      Posez votre question en français sur les formations, les structures, les apprenant.e.s... Votre question est
+      Faites votre demande en français sur les formations, les structures, les apprenant.e.s... Votre demande est
       envoyée au modèle de langage qui la traduit en requête ; <b>les résultats ne lui sont jamais envoyés</b>.
-      Évitez d'y écrire des noms de personnes : seuls les emails, IBAN et numéros de téléphone sont masqués
+      Évitez d'y écrire des noms ou adresses de personnes : seuls les emails, IBAN et numéros de téléphone sont masqués
       automatiquement.
     </q-banner>
     <q-input v-model="question" type="textarea" outlined bg-color="white" autogrow :maxlength="QUESTION_MAX_LENGTH"
-      counter label="Votre question" class="q-mb-md" data-cy="assistant-question" @keyup.ctrl.enter="submit" />
+      counter label="Votre demande" class="q-mb-md" data-cy="assistant-question" @keyup.ctrl.enter="submit" />
     <ni-primary-button icon="mdi-message-question-outline" label="Interroger" :loading="loading"
       :disable="!isQuestionValid" @click="submit" data-cy="assistant-submit" />
 
@@ -29,7 +29,7 @@
         <span class="text-weight-bold">Périmètre interrogé :</span> {{ scope }}
       </div>
       <q-banner v-if="isLimited" rounded class="bg-orange-1 q-mb-md">
-        Résultat limité à {{ response.spec.limit }} lignes : affinez votre question pour voir la suite.
+        Résultat limité à {{ response.spec.limit }} lignes : affinez votre demande pour voir la suite.
       </q-banner>
       <ni-simple-table v-if="rows.length" :data="rows" :columns="columns" row-key="rowId"
         :pagination="{ rowsPerPage: 0 }" hide-bottom />
@@ -108,7 +108,7 @@ export default {
       } catch (e) {
         console.error(e);
         if (e.status === 400) {
-          errorMessage.value = get(e, 'data.message') || 'Impossible de répondre à cette question.';
+          errorMessage.value = get(e, 'data.message') || 'Impossible de répondre à cette demande.';
           return;
         }
         if (e.status === 503) {
