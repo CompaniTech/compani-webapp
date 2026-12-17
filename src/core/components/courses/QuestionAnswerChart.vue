@@ -8,7 +8,7 @@
     <div class="q-mb-lg subtitle">{{ subtitle }}</div>
     <div v-for="(line, index) in lines" :key="index" class="q-mt-sm bar-container">
       <div class="q-mr-sm percentage">{{ formatPercentage(line.percentage) }}</div>
-      <q-linear-progress size="40px" :value="line.percentage" rounded class="text-peach-200 bg-peach-100">
+      <q-linear-progress size="40px" :value="line.percentage" rounded class="text-copper-100 bg-blue-50">
         <div class="bar-label">
           <div>{{ line.title }}</div>
           <div><span class="text-weight-bold">{{ line.total }}</span> réponses</div>
@@ -18,7 +18,7 @@
     <ni-table-list v-if="otherAnswers.length" :data="otherAnswers" :columns="columns" v-model:pagination="pagination"
       hide-header disabled :rows-per-page-options="rowsPerPageOptions">
       <template #body="{ col }">
-        <q-item-section class="bg-peach-100 answer">{{ col.value }}</q-item-section>
+        <q-item-section class="bg-blue-50 answer">{{ col.value }}</q-item-section>
       </template>
     </ni-table-list>
   </q-card>

@@ -53,7 +53,7 @@ export default {
   flex: 1
   flex-direction: column
   align-items: center
-  background-color: $peach-100
+  background-color: $blue-50
   border-radius: 8px
 .answer
   font-size: 16px

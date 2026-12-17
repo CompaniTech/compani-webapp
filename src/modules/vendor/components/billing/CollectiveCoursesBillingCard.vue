@@ -14,7 +14,7 @@
           </div>
         </div>
       </template>
-      <div class="q-pa-sm bg-peach-200">
+      <div class="q-pa-sm bg-copper-100">
         <collective-course-billing-item v-for="course of trainer.courses" :key="course._id" :course="course" />
       </div>
     </q-expansion-item>

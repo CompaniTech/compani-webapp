@@ -30,7 +30,7 @@
           </div>
         </div>
       </template>
-      <div class="q-pa-sm bg-peach-200">
+      <div class="q-pa-sm bg-copper-100">
         <q-expansion-item v-for="course of coursesWithFormattedData" :key="course._id" class="q-ma-sm bg-white"
           v-model="areCourseDetailsVisible[course._id]">
           <template #header>

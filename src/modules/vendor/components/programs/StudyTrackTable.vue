@@ -430,7 +430,6 @@ export default {
 </script>
 
 <style lang="sass" scoped>
-$light-blue: #EBF9FB
 $row-head-width: 260px
 
 .summary-bar
@@ -462,7 +461,7 @@ $row-head-width: 260px
   th
     font-weight: bold
   thead th
-    background-color: $light-blue
+    background-color: $blue-50
   .row-head
     position: sticky
     left: 0
@@ -473,20 +472,20 @@ $row-head-width: 260px
     text-align: left
     background-color: white
   thead .row-head
-    background-color: $light-blue
+    background-color: $blue-50
   .total-col
     position: sticky
     left: $row-head-width
     z-index: 2
     min-width: 76px
     font-weight: bold
-    background-color: $light-blue
+    background-color: $blue-50
     box-shadow: 1px 0 0 $copper-grey-300
   tfoot
     .milestones-row th, .milestones-row td
       background-color: $orange-100
     .total-row th, .total-row td
-      background-color: $light-blue
+      background-color: $blue-50
       font-weight: bold
     .milestones-row .total-col
       background-color: $orange-100
@@ -500,7 +499,7 @@ $row-head-width: 260px
     font-size: 11px
     font-weight: bold
     color: $copper-500
-    background-color: $light-blue
+    background-color: $blue-50
 .months-input
   &.q-field--error:not(.q-field--focused)
     :deep(.q-field__control:after)
@@ -549,7 +548,7 @@ $row-head-width: 260px
     font-size: 14px
     font-weight: bold
     color: $copper-500
-    background-color: $light-blue
+    background-color: $blue-50
 .milestone-month
   min-width: 40px
   padding: 2px 8px

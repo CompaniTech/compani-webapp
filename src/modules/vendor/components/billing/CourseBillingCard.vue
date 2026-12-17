@@ -94,7 +94,7 @@
               @update:model-value="updateSelectedBills(bill._id)" class="q-px-sm" />
           </q-card-section>
           <q-card-section class="q-pa-sm">
-            <div class="bg-peach-200 q-pt-sm" v-if="areDetailsVisible[bill._id]">
+            <div class="bg-copper-100 q-pt-sm" v-if="areDetailsVisible[bill._id]">
               <q-card flat class="q-mx-lg q-mb-sm">
                 <q-card-section class="fee">
                   <div class="fee-info">

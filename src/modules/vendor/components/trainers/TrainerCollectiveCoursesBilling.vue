@@ -1,12 +1,12 @@
 <template>
   <q-page padding class="vendor-background q-pb-xl">
-    <ni-banner icon="info_outline" class="bg-peach-200">
+    <ni-banner icon="info_outline" class="bg-copper-100">
       <template #message>
         Honoraires prévus : {{ formatStringToPrice(totals.plannedSalary) }} /
         Facturé : {{ formatStringToPrice(totals.invoiced) }} / Réglé : {{ formatStringToPrice(totals.paid) }}
       </template>
     </ni-banner>
-    <ni-banner icon="warning" class="bg-peach-200">
+    <ni-banner icon="warning" class="bg-copper-100">
       <template #message>
       Les groupes de formation terminés et archivés avant le 01/09/2026 sont considérés réglés dans l'outil.
       Si vous ne les avez pas encore facturés, merci d’envoyer vos factures à {{ BILLING_COMPANI_EMAIL }}.
