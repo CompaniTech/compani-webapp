@@ -137,8 +137,10 @@ export default {
           <span class="text-weight-bold">certificateGenerationMode</span> et
           <span class="text-weight-bold">operationsRepresentative</span> sont obligatoires.</li>
         <li>Les champs <span class="text-weight-bold">salesRepresentative</span>,
-          <span class="text-weight-bold">misc</span> et <span class="text-weight-bold">estimatedStartDate</span> sont 
-          optionnels.</li>  
+          <span class="text-weight-bold">misc</span>, <span class="text-weight-bold">estimatedStartDate</span>,
+          <span class="text-weight-bold">roomCost</span> (coût salle), <span class="text-weight-bold">bookCost</span>
+          (coût livret) et <span class="text-weight-bold">consultantCost</span> (coût consultant) sont
+          optionnels.</li>
         <li>Les autres champs (<span class="text-weight-bold">holding</span>,
           <span class="text-weight-bold">maxTrainees</span>, <span class="text-weight-bold">company</span>, 
           <span class="text-weight-bold">globalPrice</span>, <span class="text-weight-bold">trainerFees</span>, 
@@ -151,6 +153,7 @@ export default {
             <li>estimatedStartDate : AAAA-MM-JJ</li>
             <li>certificateGenerationMode : global/monthly</li>
             <li>hasCertifyingTest : true/false</li>
+            <li>roomCost, bookCost, consultantCost : montant strictement positif</li>
           <ul>
         </li>
       </ul>

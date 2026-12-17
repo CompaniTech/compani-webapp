@@ -290,6 +290,8 @@ export const TRAINER_DELETION = 'trainer_deletion';
 export const TRAINER_ROLE_UPDATE = 'trainer_role_update';
 export const COURSE_INTERRUPTION = 'course_interruption';
 export const COURSE_RESTART = 'course_restart';
+export const COURSE_INTERRUPTION_ADDITION = 'course_interruption_addition';
+export const COURSE_INTERRUPTION_EDITION = 'course_interruption_edition';
 export const SLOT_RESTRICTION = 'slot_restriction';
 export const STUDY_TRACK_EDITION = 'study_track_edition';
 

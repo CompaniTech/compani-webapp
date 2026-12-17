@@ -33,7 +33,7 @@ export default {
 
     return {
       // Data
-      backgroundClass: interfaceType === CLIENT ? 'bg-copper-grey-200' : 'bg-peach-200',
+      backgroundClass: interfaceType === CLIENT ? 'bg-copper-grey-200' : 'bg-copper-100',
       cellRefs,
       // Computed
       courseCounter,

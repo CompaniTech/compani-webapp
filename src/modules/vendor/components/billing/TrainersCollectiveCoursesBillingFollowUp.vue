@@ -1,6 +1,6 @@
 <template>
   <div>
-    <ni-banner icon="warning" class="bg-peach-200">
+    <ni-banner icon="warning" class="bg-copper-100">
       <template #message>
         Les groupes de formation terminés et archivés avant le 01/09/2026 sont considérés réglés dans l'outil.
       </template>

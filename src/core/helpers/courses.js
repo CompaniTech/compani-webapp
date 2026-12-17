@@ -26,6 +26,7 @@ import get from 'lodash/get';
 import CompaniDate from '@helpers/dates/companiDates';
 import CompaniDuration from '@helpers/dates/companiDurations';
 import { add, isGreaterThan } from '@helpers/numbers';
+import { formatQuantity } from '@helpers/utils';
 import { formatIntervalHourly, getISODuration, getSlotDurationMultiplier, getISOTotalDuration } from './dates/utils';
 
 export const happened = sameDaySlots => CompaniDate().isSameOrAfter(sameDaySlots[sameDaySlots.length - 1].endDate);
@@ -86,11 +87,32 @@ export const getQuestionnaireTypeTitle = (types) => {
   return labels.join(' et ');
 };
 
-export const isInterrupted = (interruptionDates = []) => {
+export const isInterrupted = (interruptions = []) => {
   const now = CompaniDate();
 
-  return interruptionDates
+  return interruptions
     .some(d => CompaniDate(d.startDate).isBefore(now) && (!d.endDate || CompaniDate(d.endDate).isAfter(now)));
+};
+
+// Exact duration in calendar months and days, between local midnights. An ongoing interruption ends today.
+export const getInterruptionDuration = (interruption) => {
+  const startDate = CompaniDate(interruption.startDate).startOf('day');
+  const endDate = (interruption.endDate ? CompaniDate(interruption.endDate) : CompaniDate()).startOf('day');
+  if (!endDate.isAfter(startDate)) return { months: 0, days: 0 };
+
+  const { year: startYear, month: startMonth } = startDate.getUnits(['year', 'month']);
+  const { year: endYear, month: endMonth } = endDate.getUnits(['year', 'month']);
+  const monthsDiff = (endYear - startYear) * 12 + (endMonth - startMonth);
+  const months = startDate.add(`P${monthsDiff}M`).isAfter(endDate) ? monthsDiff - 1 : monthsDiff;
+
+  return { months, days: CompaniDuration(endDate.diff(startDate.add(`P${months}M`), 'days')).asDays() };
+};
+
+export const formatInterruptionDuration = ({ months, days }) => {
+  if (!months) return formatQuantity('jour', days);
+  if (!days) return `${months} mois`;
+
+  return `${months} mois ${formatQuantity('jour', days)}`;
 };
 
 export const isCoursePriceExceeded = (prices, validatedBillsAmount, billsToValidateAmount) => {

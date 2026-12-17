@@ -21,6 +21,20 @@
     <course-step-list ref="courseStepList" :course="course" :is-rof-or-vendor-admin="isRofOrVendorAdmin"
       :can-update="canUpdateAttendances" :slot-in-attendance-sheet="slotInAttendanceSheet" @refresh="refreshCourse"
       :learners="learners" :loading="courseLoading" @update:attendances="setAttendances" />
+    <div class="q-mt-lg">
+      <div class="row justify-between items-center q-mb-md">
+        <div class="row items-center">
+          <p class="text-weight-bold q-mb-none">Pauses</p>
+          <span v-if="course.interruptions?.length" class="q-ml-md text-12">
+            Total : <span class="text-weight-bold">{{ interruptionsTotalDuration }}</span>
+          </span>
+        </div>
+        <ni-button v-if="canUpdateInterruptions" class="bg-primary" color="white" icon="add" label="Ajouter une pause"
+          @click="openInterruptionCreationModal" />
+      </div>
+      <course-interruption-table :interruptions="course.interruptions" :can-update="canUpdateInterruptions"
+        @edit="openInterruptionEditionModal" />
+    </div>
     <div class="q-mt-lg q-mb-xl">
       <p class="text-weight-bold">Feuilles d'émargements</p>
       <div v-if="isIntraOrIntraHoldingOrVendor" class="q-mb-md">
@@ -124,6 +138,11 @@
       @hide="resetCompletionCertificateAdditionModal" v-model:new-completion-certificate="newCompletionCertificate"
       @submit="addCompletionCertificate" :validations="v$.newCompletionCertificate" :trainee-options="traineeOptions"
       :month-options="monthOptions" />
+
+    <course-interruption-edition-modal v-model="interruptionEditionModal" :loading="interruptionLoading"
+      v-model:start-date="editedInterruption.startDate" v-model:end-date="editedInterruption.endDate"
+      :validations="interruptionValidation.editedInterruption" @submit="saveInterruption"
+      :type="interruptionModalType" @hide="resetInterruptionEditionModal" />
   </div>
 </template>
 
@@ -151,11 +170,14 @@ import BiColorButton from '@components/BiColorButton';
 import Banner from '@components/Banner';
 import DateInput from '@components/form/DateInput';
 import PrimaryButton from '@components/PrimaryButton';
+import Button from '@components/Button';
 import QuestionnaireQRCodeCell from '@components/courses/QuestionnaireQRCodeCell';
 import CompletionCertificateTable from '@components/table/CompletionCertificateTable';
 import CourseStepList from '@components/courses/CourseStepList';
 import AttendanceIndicators from '@components/courses/AttendanceIndicators';
 import StudyTrackProgress from '@components/courses/StudyTrackProgress';
+import CourseInterruptionTable from '@components/courses/CourseInterruptionTable';
+import CourseInterruptionEditionModal from '@components/courses/CourseInterruptionEditionModal';
 import {
   E_LEARNING,
   SHORT_DURATION_H_MM,
@@ -194,6 +216,7 @@ import { defineAbilitiesFor, defineAbilitiesForCourse } from '@helpers/ability';
 import { useCourses } from '@composables/courses';
 import { useTraineeFollowUp } from '@composables/traineeFollowUp';
 import { useCompletionCertificates } from '@composables/completionCertificates';
+import { useCourseInterruptions } from '@composables/courseInterruptions';
 
 export default {
   name: 'ProfilePedagogicalFollowUp',
@@ -210,8 +233,11 @@ export default {
     'ni-questionnaire-qrcode-cell': QuestionnaireQRCodeCell,
     'completion-certificate-table': CompletionCertificateTable,
     'ni-primary-button': PrimaryButton,
+    'ni-button': Button,
     'completion-certificate-addition-modal': CompletionCertificateAdditionModal,
     'course-step-list': CourseStepList,
+    'course-interruption-table': CourseInterruptionTable,
+    'course-interruption-edition-modal': CourseInterruptionEditionModal,
   },
   props: {
     profileId: { type: String, required: true },
@@ -307,7 +333,7 @@ export default {
 
     const courseStatus = computed(() => {
       if (isArchived.value) return { label: 'Archivée', class: '' };
-      if (isInterrupted(course.value.interruptionDates)) return { label: 'En pause', class: 'orange-chip' };
+      if (isInterrupted(course.value.interruptions)) return { label: 'En pause', class: 'orange-chip' };
 
       return { label: 'En cours', class: 'green-chip' };
     });
@@ -348,6 +374,20 @@ export default {
 
     const rules = computed(() => ({ newCompletionCertificate: { trainee: { required }, month: { required } } }));
     const v$ = useVuelidate(rules, { newCompletionCertificate });
+
+    const {
+      interruptionLoading,
+      interruptionEditionModal,
+      interruptionModalType,
+      editedInterruption,
+      interruptionValidation,
+      canUpdateInterruptions,
+      interruptionsTotalDuration,
+      openInterruptionCreationModal,
+      openInterruptionEditionModal,
+      resetInterruptionEditionModal,
+      saveInterruption,
+    } = useCourseInterruptions(course, refreshCourse);
 
     const loggedUserIsCourseTrainer = computed(() => course.value.trainers
       .map(t => t._id)
@@ -692,7 +732,12 @@ export default {
     return {
       // Validation
       v$,
+      interruptionValidation,
       // Data
+      interruptionLoading,
+      interruptionEditionModal,
+      interruptionModalType,
+      editedInterruption,
       questionnaires,
       unsubscribedAttendances,
       columns,
@@ -722,6 +767,8 @@ export default {
       slotInAttendanceSheet,
       courseStepList,
       // Computed
+      interruptionsTotalDuration,
+      canUpdateInterruptions,
       canUpdateAttendances,
       displayIndicators,
       displayStudyTrackProgress,
@@ -750,6 +797,10 @@ export default {
       hasCompletionCertificate,
       traineeOptions,
       // Methods
+      openInterruptionCreationModal,
+      openInterruptionEditionModal,
+      resetInterruptionEditionModal,
+      saveInterruption,
       get,
       formatQuantity,
       goToQuestionnaireAnswers,

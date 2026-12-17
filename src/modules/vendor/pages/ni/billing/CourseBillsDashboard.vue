@@ -15,7 +15,7 @@
         @update="updateSelectedCompany" />
     </div>
     <ni-select v-model="selectedTypes" multiple caption="Type" :options="typeOptions" clearable />
-    <q-card v-if="filteredValidatedBills.length" class="q-px-md q-py-sm bg-peach-200">
+    <q-card v-if="filteredValidatedBills.length" class="q-px-md q-py-sm bg-copper-100">
       <q-item-section @click="showDetails(VALIDATED)" class="cursor-pointer details row copper-grey-700">
         {{ showValidatedCourseBills ? 'Masquer' : 'Afficher' }} les factures validées
         <q-icon size="xs" :name="showValidatedCourseBills ? 'expand_less' : 'expand_more'" color="copper-grey-700" />
@@ -28,7 +28,7 @@
         </div>
       </div>
     </q-card>
-    <q-card v-if="filteredBillsWithoutCourseActions.length" class="q-px-md q-py-sm bg-peach-200 q-mt-md">
+    <q-card v-if="filteredBillsWithoutCourseActions.length" class="q-px-md q-py-sm bg-copper-100 q-mt-md">
       <q-item-section @click="showDetails(WITHOUT_COURSE_ACTIONS)" class="cursor-pointer details row copper-grey-700">
         {{ showCourseBillsWithoutCourseActions ? 'Masquer' : 'Afficher' }} les factures sans action de formation
         <q-icon size="xs" :name="showCourseBillsWithoutCourseActions ? 'expand_less' : 'expand_more'"
@@ -43,7 +43,7 @@
         </div>
       </div>
     </q-card>
-    <q-card v-if="filteredBillsFromInterruptedCourses.length" class="q-px-md q-py-sm bg-peach-200 q-mt-md">
+    <q-card v-if="filteredBillsFromInterruptedCourses.length" class="q-px-md q-py-sm bg-copper-100 q-mt-md">
       <q-item-section @click="showDetails(INTERRUPTED_COURSES)" class="cursor-pointer details row copper-grey-700">
         {{ showCourseBillsFromInterruptedCourses ? 'Masquer' : 'Afficher' }} les factures des formations en pause
         <q-icon size="xs" :name="showCourseBillsFromInterruptedCourses ? 'expand_less' : 'expand_more'"
@@ -194,7 +194,7 @@ export default {
 
         for (const bill of bills) {
           if (!bill.hasCourseAction) courseBillsWithoutAction.value.push(bill);
-          else if (isInterrupted(bill.course.interruptionDates)) courseBillsFromInterruptedCourses.value.push(bill);
+          else if (isInterrupted(bill.course.interruptions)) courseBillsFromInterruptedCourses.value.push(bill);
           else courseBillsToValidate.value.push(bill);
         }
 

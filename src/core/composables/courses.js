@@ -7,7 +7,7 @@ import get from 'lodash/get';
 import pick from 'lodash/pick';
 import Courses from '@api/Courses';
 import { NotifyNegative } from '@components/popup/notify';
-import { INTRA, COURSE_TYPES, INTRA_HOLDING, INTER_B2B, SINGLE, DD_MM_YYYY } from '@data/constants';
+import { INTRA, COURSE_TYPES, INTRA_HOLDING, INTER_B2B, SINGLE } from '@data/constants';
 import {
   formatIdentity,
   formatDownloadName,
@@ -93,7 +93,7 @@ export const useCourses = (course) => {
     const now = CompaniDate();
     if (now.isBefore(firstSlotDate)) return null;
 
-    const interruptionsDuration = (course.value.interruptionDates || []).reduce((acc, interruption) => {
+    const interruptionsDuration = (course.value.interruptions || []).reduce((acc, interruption) => {
       const start = CompaniDate(interruption.startDate).isAfter(firstSlotDate)
         ? CompaniDate(interruption.startDate)
         : firstSlotDate;
@@ -116,18 +116,7 @@ export const useCourses = (course) => {
   });
 
   const headerInfo = computed(() => {
-    const isCourseInterrupted = isInterrupted(course.value.interruptionDates);
-
-    const interruptedLabel = `Périodes de pause : ${(course.value.interruptionDates || [])
-      .map((dates) => {
-        if (dates.endDate) {
-          return ` du ${CompaniDate(dates.startDate).format(DD_MM_YYYY)}
-            au ${CompaniDate(dates.endDate).format(DD_MM_YYYY)}`;
-        }
-        return ` depuis le ${CompaniDate(dates.startDate).format(DD_MM_YYYY)}`;
-      })
-      .join(',')
-    }`;
+    const isCourseInterrupted = isInterrupted(course.value.interruptions);
 
     return [
       { icon: 'bookmark_border', label: courseType.value },
@@ -144,7 +133,6 @@ export const useCourses = (course) => {
         ? [{ icon: 'circle', label: 'En pause', iconClass: 'info-warning', class: 'text-orange' }]
         : []
       ),
-      ...(course.value.interruptionDates ? [{ icon: 'pause', label: interruptedLabel }] : []),
       ...(isConsultingCourse.value
         ? [{ icon: 'mdi-account-tie', label: 'Action de conseil' }]
         : [{ icon: 'mdi-human-male-board', label: 'Action de formation' }]

@@ -1,6 +1,6 @@
 <template>
   <q-page padding class="vendor-background q-pb-xl">
-    <ni-banner icon="info_outline" class="bg-peach-200">
+    <ni-banner icon="info_outline" class="bg-copper-100">
       <template #message>
         Veuillez sélectionner la période sur laquelle vous souhaitez afficher les créneaux de formation.
         Seuls les créneaux émargés sont affichés sur cette page.
