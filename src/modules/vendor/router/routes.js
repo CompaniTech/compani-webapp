@@ -418,6 +418,15 @@ const routes = [
         },
       },
       {
+        path: 'ni/exports/assistant',
+        name: 'ni assistant',
+        component: () => import('src/modules/vendor/pages/ni/assistant/Assistant'),
+        meta: {
+          cookies: ['alenvi_token', 'refresh_token'],
+          parent: 'exports',
+        },
+      },
+      {
         path: 'ni/exports/history',
         name: 'ni exports history vendor',
         component: () => import('src/modules/vendor/pages/ni/exports/HistoryExports'),

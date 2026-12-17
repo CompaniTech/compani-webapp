@@ -70,7 +70,11 @@ const trainingOrganisationManagerRoutes = [
   { name: 'ni billing trainers payments' },
   { name: 'ni billing trainers follow up' },
 ];
-const vendorAdminRoutes = [...trainingOrganisationManagerRoutes, { name: 'ni billing config' }];
+const vendorAdminRoutes = [
+  ...trainingOrganisationManagerRoutes,
+  { name: 'ni billing config' },
+  { name: 'ni assistant' },
+];
 const trainerRoutes = [
   { name: 'trainers courses' },
   { name: 'trainers courses info' },
