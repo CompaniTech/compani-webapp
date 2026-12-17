@@ -17,7 +17,7 @@
           :disable="isPublished(subProgram) || isArchived || !!subProgram.archivedAt" />
       </div>
       <q-card v-if="subProgram.status === PUBLISHED && !subProgram.isStrictlyELearning"
-        flat class="pricing-card q-my-md q-px-md bg-peach-200">
+        flat class="pricing-card q-my-md q-px-md bg-copper-100">
         <q-item-section @click="togglePricing(subProgram._id)" class="pricing-toggle cursor-pointer copper-grey-700">
           <span>{{ showPricing[subProgram._id] ? 'Masquer' : 'Afficher' }} les tarifs et la facturation</span>
           <q-icon size="xs" :name="showPricing[subProgram._id] ? 'expand_less' : 'expand_more'"
@@ -93,7 +93,7 @@
                   :disable="isPublished(subProgram) || !!subProgram.archivedAt" />
               </div>
             </q-card-section>
-            <div class="bg-peach-200 activity-container" v-if="areActivitiesVisible[step._id]">
+            <div class="bg-copper-100 activity-container" v-if="areActivitiesVisible[step._id]">
               <draggable v-model="step.activities"
                 :disabled="$q.platform.is.mobile || isPublishedOrLocked(step) || !!subProgram.archivedAt"
                 class="activity-draggable" ghost-class="ghost" @change="dropActivity(subProgram._id, step._id)"

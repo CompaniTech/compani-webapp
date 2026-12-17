@@ -2,7 +2,7 @@
   <q-card class="card" flat>
     <div class="text-weight-bold">{{ card.question }}</div>
     <div class="q-mb-lg subtitle">{{ subtitle }}</div>
-    <ni-banner v-if="isRofOrVendorAdmin" icon="info_outline" class="bg-peach-100">
+    <ni-banner v-if="isRofOrVendorAdmin" icon="info_outline" class="bg-blue-50">
       <template #message>
         Moyenne des réponses : <a class="text-weight-bold text-copper-grey-700">{{ average }} / {{ maxLabel }}</a>
       </template>
@@ -11,8 +11,8 @@
       <div class="info-container">
         <div class="bar-container">
           <div v-for="(line, index) in lines" :key="index">
-            <div class="bar bg-peach-100">
-              <div class="bar-fill bg-peach-200" :style="`height: ${line.percentage * 100}%`" />
+            <div class="bar bg-blue-50">
+              <div class="bar-fill bg-copper-100" :style="`height: ${line.percentage * 100}%`" />
               <div class="q-mt-sm bar-label">{{ index + 1 }}</div>
             </div>
             <div class="percentage">{{ formatPercentage(line.percentage) }}</div>

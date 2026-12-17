@@ -11,7 +11,7 @@
         Les structures suivantes n'ont pas été facturées : {{ formatName(missingBillsCompanies) }}.
       </template>
     </ni-banner>
-    <q-card v-if="course.companies.length" class="q-mt-sm q-px-md bg-peach-200">
+    <q-card v-if="course.companies.length" class="q-mt-sm q-px-md bg-copper-100">
       <q-item-section @click="showDetails" class="prices cursor-pointer row copper-grey-700">
         {{ showPrices ? 'Masquer' : 'Afficher' }} les prix
         <q-icon size="xs" :name="showPrices ? 'expand_less' : 'expand_more'" color="copper-grey-700" />
@@ -39,7 +39,7 @@
         </span>
       </div>
     </q-card>
-    <ni-banner v-if="courseBills.length" icon="info_outline" class="q-mt-md bg-peach-200">
+    <ni-banner v-if="courseBills.length" icon="info_outline" class="q-mt-md bg-copper-100">
       <template #message>
         Montant total des factures : <span class="text-weight-bold">{{ formatPrice(totalPrice.billedPrice) }}</span>
         (dont <span class="text-weight-bold">{{ formatPrice(totalPrice.validatedPrice) }}</span> facturés au client)
