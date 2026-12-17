@@ -50,8 +50,8 @@ export const useAttendances = (course, isClientInterface, canUpdate, loggedUser,
 
   const courseHasSlot = computed(() => course.value.slots.length);
 
-  const isTraineeAttendingAllSlots = (traineeId, slotIds) => !!slotIds.length &&
-      slotIds.every(slotId => attendances.value.some(a => a.trainee === traineeId && a.courseSlot === slotId));
+  const isTraineeAttendingAllSlots = (traineeId, slotIds) => (slotIds || [])
+    .every(slotId => attendances.value.some(a => a.trainee === traineeId && a.courseSlot === slotId));
 
   const traineeFilterOptions = computed(() => {
     const formattedTrainees = formatAndSortIdentityOptions(potentialTrainees.value);
@@ -60,8 +60,8 @@ export const useAttendances = (course, isClientInterface, canUpdate, loggedUser,
     const slotIds = course.value.slots.map(s => s._id);
 
     return formattedTrainees
-      .filter(trainee => !registeredTraineeIds.includes(trainee.value))
-      .map(trainee => ({ ...trainee, disable: isTraineeAttendingAllSlots(trainee.value, slotIds) }));
+      .filter(trainee => !registeredTraineeIds.includes(trainee.value) &&
+        !isTraineeAttendingAllSlots(trainee.value, slotIds));
   });
 
   const disableCheckbox = computed(() => loading.value || !canUpdate.value || !!course.value.archivedAt);
