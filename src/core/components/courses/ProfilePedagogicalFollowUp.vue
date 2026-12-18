@@ -32,7 +32,7 @@
         <ni-button v-if="canUpdateInterruptions" class="bg-primary" color="white" icon="add" label="Ajouter une pause"
           @click="openInterruptionCreationModal" />
       </div>
-      <course-interruption-table :interruptions="course.interruptions" :can-update="canUpdateInterruptions"
+      <course-interruption-table :interruptions="interruptions" :can-update="canUpdateInterruptions"
         @edit="openInterruptionEditionModal" @delete="validateInterruptionDeletion" />
     </div>
     <div class="q-mt-lg q-mb-xl">
@@ -151,7 +151,7 @@ import { subject } from '@casl/ability';
 import get from 'lodash/get';
 import pick from 'lodash/pick';
 import groupBy from 'lodash/groupBy';
-import { computed, ref, toRefs, useTemplateRef } from 'vue';
+import { computed, ref, toRefs, useTemplateRef, watch } from 'vue';
 import { useStore } from 'vuex';
 import { useRouter } from 'vue-router';
 import useVuelidate from '@vuelidate/core';
@@ -159,6 +159,7 @@ import { required } from '@vuelidate/validators';
 import { useQuasar } from 'quasar';
 import CompletionCertificates from '@api/CompletionCertificates';
 import Courses from '@api/Courses';
+import CourseHistories from '@api/CourseHistories';
 import Attendances from '@api/Attendances';
 import Questionnaires from '@api/Questionnaires';
 import { NotifyNegative, NotifyPositive, NotifyWarning } from '@components/popup/notify';
@@ -196,6 +197,7 @@ import {
   MONTHLY,
   MM_YYYY,
   MONTH,
+  COURSE_INTERRUPTION_DELETION,
 } from '@data/constants';
 import CompletionCertificateAdditionModal
   from 'src/modules/vendor/components/courses/CompletionCertificateAdditionModal';
@@ -389,6 +391,24 @@ export default {
       saveInterruption,
       validateInterruptionDeletion,
     } = useCourseInterruptions(course, refreshCourse);
+
+    const deletedInterruptions = ref([]);
+
+    const interruptions = computed(() => [...(course.value.interruptions || []), ...deletedInterruptions.value]);
+
+    const getDeletedInterruptions = async () => {
+      try {
+        const courseHistories = await CourseHistories
+          .getCourseHistories({ course: course.value._id, action: COURSE_INTERRUPTION_DELETION });
+        deletedInterruptions.value = courseHistories
+          .map(history => ({ _id: history._id, ...history.interruption, isDeleted: true }));
+      } catch (e) {
+        console.error(e);
+        deletedInterruptions.value = [];
+      }
+    };
+
+    watch(() => course.value.interruptions, getDeletedInterruptions);
 
     const loggedUserIsCourseTrainer = computed(() => course.value.trainers
       .map(t => t._id)
@@ -708,7 +728,7 @@ export default {
     };
 
     const created = async () => {
-      const promises = [getFollowUp()];
+      const promises = [getFollowUp(), getDeletedInterruptions()];
       if (!isSingleCourse.value) {
         promises.push(getUnsubscribedAttendances());
         if (!isClientInterface) promises.push(refreshQuestionnaires(), getQuestionnaireQRCode());
@@ -769,6 +789,7 @@ export default {
       courseStepList,
       // Computed
       interruptionsTotalDuration,
+      interruptions,
       canUpdateInterruptions,
       canUpdateAttendances,
       displayIndicators,

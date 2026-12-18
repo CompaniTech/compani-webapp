@@ -1,12 +1,19 @@
 <template>
   <ni-simple-table :data="sortedInterruptions" :columns="columns" v-model:pagination="pagination" row-key="_id">
     <template #body="{ props }">
-      <q-tr :props="props" class="bg-white q-pa-sm">
+      <q-tr :props="props" :class="['q-pa-sm', props.row.isDeleted ? 'bg-orange-100' : 'bg-white']">
         <q-td v-for="col in props.cols" :key="col.name" :props="props" :data-label="col.label" :style="col.style"
           :class="col.name">
-          <div v-if="col.name === 'actions'" class="row no-wrap table-actions justify-end">
-            <ni-button icon="edit" @click="edit(props.row)" />
-            <ni-button icon="delete" @click="remove(props.row)" />
+          <template v-if="col.name === 'status'">
+            <div v-if="props.row.isDeleted" class="chip-container">
+              <q-chip class="orange-chip" label="supprimée" />
+            </div>
+          </template>
+          <div v-else-if="col.name === 'actions'" class="row no-wrap table-actions justify-end">
+            <template v-if="!props.row.isDeleted">
+              <ni-button icon="edit" @click="edit(props.row)" />
+              <ni-button icon="delete" @click="remove(props.row)" />
+            </template>
           </div>
           <template v-else>{{ col.value }}</template>
         </q-td>
@@ -75,6 +82,7 @@ export default {
         format: formatDuration,
         align: 'center',
       },
+      { name: 'status', label: '', align: 'center', style: { width: '15%', minWidth: '110px' } },
       ...(canUpdate.value ? [{ name: 'actions', label: '', field: '_id', align: 'right' }] : []),
     ]);
 
