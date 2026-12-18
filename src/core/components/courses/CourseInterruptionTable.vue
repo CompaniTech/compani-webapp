@@ -4,7 +4,10 @@
       <q-tr :props="props" class="bg-white q-pa-sm">
         <q-td v-for="col in props.cols" :key="col.name" :props="props" :data-label="col.label" :style="col.style"
           :class="col.name">
-          <ni-button v-if="col.name === 'actions'" icon="edit" @click="edit(props.row)" />
+          <div v-if="col.name === 'actions'" class="row no-wrap table-actions justify-end">
+            <ni-button icon="edit" @click="edit(props.row)" />
+            <ni-button icon="delete" @click="remove(props.row)" />
+          </div>
           <template v-else>{{ col.value }}</template>
         </q-td>
       </q-tr>
@@ -31,7 +34,7 @@ export default {
     'ni-simple-table': SimpleTable,
     'ni-button': Button,
   },
-  emits: ['edit'],
+  emits: ['edit', 'delete'],
   setup (props, { emit }) {
     const { interruptions, canUpdate } = toRefs(props);
 
@@ -79,6 +82,8 @@ export default {
 
     const edit = interruption => emit('edit', interruption);
 
+    const remove = interruption => emit('delete', interruption);
+
     return {
       // Data
       pagination,
@@ -87,6 +92,7 @@ export default {
       sortedInterruptions,
       // Methods
       edit,
+      remove,
     };
   },
 };

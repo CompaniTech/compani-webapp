@@ -33,7 +33,7 @@
           @click="openInterruptionCreationModal" />
       </div>
       <course-interruption-table :interruptions="course.interruptions" :can-update="canUpdateInterruptions"
-        @edit="openInterruptionEditionModal" />
+        @edit="openInterruptionEditionModal" @delete="validateInterruptionDeletion" />
     </div>
     <div class="q-mt-lg q-mb-xl">
       <p class="text-weight-bold">Feuilles d'émargements</p>
@@ -387,6 +387,7 @@ export default {
       openInterruptionEditionModal,
       resetInterruptionEditionModal,
       saveInterruption,
+      validateInterruptionDeletion,
     } = useCourseInterruptions(course, refreshCourse);
 
     const loggedUserIsCourseTrainer = computed(() => course.value.trainers
@@ -801,6 +802,7 @@ export default {
       openInterruptionEditionModal,
       resetInterruptionEditionModal,
       saveInterruption,
+      validateInterruptionDeletion,
       get,
       formatQuantity,
       goToQuestionnaireAnswers,
