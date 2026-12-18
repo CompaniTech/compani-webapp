@@ -400,8 +400,12 @@ export default {
       try {
         const courseHistories = await CourseHistories
           .getCourseHistories({ course: course.value._id, action: COURSE_INTERRUPTION_DELETION });
-        deletedInterruptions.value = courseHistories
-          .map(history => ({ _id: history._id, ...history.interruption, isDeleted: true }));
+        deletedInterruptions.value = courseHistories.map(history => ({
+          _id: history._id,
+          ...history.interruption,
+          deletedAt: history.createdAt,
+          isDeleted: true,
+        }));
       } catch (e) {
         console.error(e);
         deletedInterruptions.value = [];

@@ -61,6 +61,12 @@ export default {
       return formatInterruptionDuration(getInterruptionDuration(row));
     };
 
+    const formatModificationDate = (_, row) => {
+      const modificationDate = row.isDeleted ? row.deletedAt : row.updatedAt;
+
+      return modificationDate ? CompaniDate(modificationDate).format(DD_MM_YYYY) : '-';
+    };
+
     const columns = computed(() => [
       {
         name: 'startDate',
@@ -80,6 +86,12 @@ export default {
         name: 'interruptionDuration',
         label: 'Durée',
         format: formatDuration,
+        align: 'center',
+      },
+      {
+        name: 'modificationDate',
+        label: 'Modifiée le',
+        format: formatModificationDate,
         align: 'center',
       },
       { name: 'status', label: '', align: 'center', style: { width: '15%', minWidth: '110px' } },
