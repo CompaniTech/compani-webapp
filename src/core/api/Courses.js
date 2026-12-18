@@ -145,6 +145,9 @@ export default {
   async updateInterruption (courseId, interruptionId, payload) {
     await alenviAxios.put(`${process.env.API_HOSTNAME}/courses/${courseId}/interruptions/${interruptionId}`, payload);
   },
+  async deleteInterruption (courseId, interruptionId) {
+    await alenviAxios.delete(`${process.env.API_HOSTNAME}/courses/${courseId}/interruptions/${interruptionId}`);
+  },
   async deleteBillingPurchase (courseId, billingPurchaseId) {
     await alenviAxios.delete(`${process.env.API_HOSTNAME}/courses/${courseId}/billingpurchases/${billingPurchaseId}`);
   },

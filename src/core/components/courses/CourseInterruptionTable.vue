@@ -1,10 +1,20 @@
 <template>
   <ni-simple-table :data="sortedInterruptions" :columns="columns" v-model:pagination="pagination" row-key="_id">
     <template #body="{ props }">
-      <q-tr :props="props" class="bg-white q-pa-sm">
+      <q-tr :props="props" :class="['q-pa-sm', props.row.isDeleted ? 'bg-orange-100' : 'bg-white']">
         <q-td v-for="col in props.cols" :key="col.name" :props="props" :data-label="col.label" :style="col.style"
           :class="col.name">
-          <ni-button v-if="col.name === 'actions'" icon="edit" @click="edit(props.row)" />
+          <template v-if="col.name === 'status'">
+            <div v-if="props.row.isDeleted" class="chip-container">
+              <q-chip class="orange-chip" label="supprimée" />
+            </div>
+          </template>
+          <div v-else-if="col.name === 'actions'" class="row no-wrap table-actions justify-end">
+            <template v-if="!props.row.isDeleted">
+              <ni-button icon="edit" @click="edit(props.row)" />
+              <ni-button icon="delete" @click="remove(props.row)" />
+            </template>
+          </div>
           <template v-else>{{ col.value }}</template>
         </q-td>
       </q-tr>
@@ -31,7 +41,7 @@ export default {
     'ni-simple-table': SimpleTable,
     'ni-button': Button,
   },
-  emits: ['edit'],
+  emits: ['edit', 'delete'],
   setup (props, { emit }) {
     const { interruptions, canUpdate } = toRefs(props);
 
@@ -49,6 +59,12 @@ export default {
       if (isUpcoming(row)) return '-';
 
       return formatInterruptionDuration(getInterruptionDuration(row));
+    };
+
+    const formatModificationDate = (_, row) => {
+      const modificationDate = row.isDeleted ? row.deletedAt : row.updatedAt;
+
+      return modificationDate ? CompaniDate(modificationDate).format(DD_MM_YYYY) : '-';
     };
 
     const columns = computed(() => [
@@ -72,12 +88,21 @@ export default {
         format: formatDuration,
         align: 'center',
       },
+      {
+        name: 'modificationDate',
+        label: 'Modifiée le',
+        format: formatModificationDate,
+        align: 'center',
+      },
+      { name: 'status', label: '', align: 'center', style: { width: '15%', minWidth: '110px' } },
       ...(canUpdate.value ? [{ name: 'actions', label: '', field: '_id', align: 'right' }] : []),
     ]);
 
     const sortedInterruptions = computed(() => [...interruptions.value].sort(descendingSortBy('startDate')));
 
     const edit = interruption => emit('edit', interruption);
+
+    const remove = interruption => emit('delete', interruption);
 
     return {
       // Data
@@ -87,6 +112,7 @@ export default {
       sortedInterruptions,
       // Methods
       edit,
+      remove,
     };
   },
 };

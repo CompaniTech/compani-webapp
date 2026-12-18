@@ -44,6 +44,7 @@ import {
   COURSE_RESTART,
   COURSE_INTERRUPTION_ADDITION,
   COURSE_INTERRUPTION_EDITION,
+  COURSE_INTERRUPTION_DELETION,
   SLOT_RESTRICTION,
   STUDY_TRACK_EDITION,
 } from '@data/constants';
@@ -271,6 +272,18 @@ export default {
       return `Pause précédemment ${formatInterruptionPeriod(from)}`;
     };
 
+    const getInterruptionDeletionTitle = () => ({
+      pre: 'Suppression d\'une',
+      type: 'pause',
+      post: 'de la formation.',
+    });
+
+    const getInterruptionDeletionDetails = () => {
+      const { interruption } = courseHistory.value;
+
+      return `Pause initialement prévue ${formatInterruptionPeriod(interruption)}`;
+    };
+
     const getStudyTrackEditionTitle = () => ({
       pre: 'Modification du',
       type: 'parcours',
@@ -316,6 +329,8 @@ export default {
           return { title: getInterruptionAdditionTitle() };
         case COURSE_INTERRUPTION_EDITION:
           return { title: getInterruptionEditionTitle(), details: getInterruptionEditionDetails() };
+        case COURSE_INTERRUPTION_DELETION:
+          return { title: getInterruptionDeletionTitle(), details: getInterruptionDeletionDetails() };
         case SLOT_RESTRICTION:
           return { title: getSlotRestrictionTitle() };
         case STUDY_TRACK_EDITION:
