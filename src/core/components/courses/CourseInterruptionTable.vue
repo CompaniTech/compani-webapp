@@ -52,11 +52,11 @@ export default {
     const formatEndDate = (value, row) => {
       if (value) return CompaniDate(value).format(DD_MM_YYYY);
 
-      return isUpcoming(row) ? '-' : 'En cours';
+      return (isUpcoming(row) || row.isDeleted) ? '-' : 'En cours';
     };
 
     const formatDuration = (_, row) => {
-      if (isUpcoming(row)) return '-';
+      if (isUpcoming(row) || (row.isDeleted && !row.endDate)) return '-';
 
       return formatInterruptionDuration(getInterruptionDuration(row));
     };
