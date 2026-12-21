@@ -402,7 +402,7 @@ export default {
           .getCourseHistories({ course: course.value._id, action: COURSE_INTERRUPTION_DELETION });
         deletedInterruptions.value = courseHistories.map(history => ({
           _id: history._id,
-          ...history.interruption,
+          ...history.update.interruptionDates.from,
           deletedAt: history.createdAt,
           isDeleted: true,
         }));

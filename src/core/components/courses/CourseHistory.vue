@@ -279,9 +279,9 @@ export default {
     });
 
     const getInterruptionDeletionDetails = () => {
-      const { interruption } = courseHistory.value;
+      const { from } = courseHistory.value.update.interruptionDates;
 
-      return `Pause initialement prévue ${formatInterruptionPeriod(interruption)}`;
+      return `Pause initialement prévue ${formatInterruptionPeriod(from)}`;
     };
 
     const getStudyTrackEditionTitle = () => ({
