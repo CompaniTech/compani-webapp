@@ -292,6 +292,7 @@ export const COURSE_INTERRUPTION = 'course_interruption';
 export const COURSE_RESTART = 'course_restart';
 export const COURSE_INTERRUPTION_ADDITION = 'course_interruption_addition';
 export const COURSE_INTERRUPTION_EDITION = 'course_interruption_edition';
+export const COURSE_INTERRUPTION_DELETION = 'course_interruption_deletion';
 export const SLOT_RESTRICTION = 'slot_restriction';
 export const STUDY_TRACK_EDITION = 'study_track_edition';
 

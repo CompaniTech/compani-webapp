@@ -1,14 +1,17 @@
 import { computed, ref } from 'vue';
+import { useQuasar } from 'quasar';
 import useVuelidate from '@vuelidate/core';
 import { required } from '@vuelidate/validators';
 import Courses from '@api/Courses';
 import { NotifyNegative, NotifyPositive, NotifyWarning } from '@components/popup/notify';
 import { useCourses } from '@composables/courses';
-import { CREATION, EDITION, TRAINING_ORGANISATION_MANAGER, VENDOR_ADMIN } from '@data/constants';
+import { CREATION, EDITION, TRAINING_ORGANISATION_MANAGER, VENDOR_ADMIN, DD_MM_YYYY } from '@data/constants';
+import CompaniDate from '@helpers/dates/companiDates';
 import { sum } from '@helpers/utils';
 import { getInterruptionDuration, formatInterruptionDuration } from '@helpers/courses';
 
 export const useCourseInterruptions = (course, refreshCourse) => {
+  const $q = useQuasar();
   const interruptionLoading = ref(false);
   const interruptionEditionModal = ref(false);
   const interruptionModalType = ref(CREATION);
@@ -78,6 +81,35 @@ export const useCourseInterruptions = (course, refreshCourse) => {
     }
   };
 
+  const deleteInterruption = async (interruptionId) => {
+    try {
+      await Courses.deleteInterruption(course.value._id, interruptionId);
+      NotifyPositive('Pause supprimée.');
+      await refreshCourse();
+    } catch (e) {
+      console.error(e);
+      NotifyNegative('Erreur lors de la suppression de la pause.');
+    }
+  };
+
+  const validateInterruptionDeletion = (interruption) => {
+    if (isArchived.value) return NotifyWarning('Vous ne pouvez pas supprimer les pauses d’une formation archivée.');
+
+    const startDate = CompaniDate(interruption.startDate).format(DD_MM_YYYY);
+    const dates = interruption.endDate
+      ? `du ${startDate} au ${CompaniDate(interruption.endDate).format(DD_MM_YYYY)}`
+      : `débutant le ${startDate}`;
+
+    $q.dialog({
+      title: 'Confirmation',
+      message: `Êtes-vous sûr(e) de vouloir supprimer la pause ${dates}&nbsp;?`,
+      html: true,
+      ok: true,
+      cancel: 'Annuler',
+    }).onOk(() => deleteInterruption(interruption._id))
+      .onCancel(() => NotifyPositive('Suppression annulée.'));
+  };
+
   return {
     // Data
     interruptionLoading,
@@ -94,5 +126,6 @@ export const useCourseInterruptions = (course, refreshCourse) => {
     openInterruptionEditionModal,
     resetInterruptionEditionModal,
     saveInterruption,
+    validateInterruptionDeletion,
   };
 };
