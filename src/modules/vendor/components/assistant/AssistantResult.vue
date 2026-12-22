@@ -14,7 +14,7 @@
     <q-banner v-if="limit" rounded class="bg-orange-1 q-mb-md">
       Résultat limité à {{ limit }} lignes : affinez votre demande pour voir la suite.
     </q-banner>
-    <ni-simple-table v-if="rows.length" :data="rows" :columns="columns" :row-key="ASSISTANT_ROW_KEY"
+    <ni-simple-table v-if="rows.length" :data="rows" :columns="columns" row-key="rowId"
       :pagination="{ rowsPerPage: 0 }" hide-bottom />
     <q-expansion-item class="q-mt-lg" label="Détail de la requête (pour vérifier ce qui a été exécuté)" icon="code">
       <pre class="assistant-spec">{{ specJson }}</pre>
@@ -27,7 +27,8 @@ import { computed } from 'vue';
 import get from 'lodash/get';
 import SimpleTable from '@components/table/SimpleTable';
 import { downloadCsv } from '@helpers/file';
-import { buildTable, toCsvRows, ASSISTANT_ROW_KEY } from '@helpers/assistant';
+import { formatQuantity } from '@helpers/utils';
+import { buildTable, toCsvRows } from '@helpers/assistant';
 
 export default {
   name: 'AssistantResult',
@@ -43,7 +44,7 @@ export default {
     const summary = computed(() => {
       if (!rows.value.length) return 'Aucun résultat';
 
-      return `${rows.value.length} résultat${rows.value.length > 1 ? 's' : ''}`;
+      return formatQuantity('résultat', rows.value.length);
     });
 
     const scope = computed(() => get(props.response, 'result.scope', ''));
@@ -54,7 +55,7 @@ export default {
       downloadCsv(toCsvRows(columns.value, rows.value), 'export.csv');
     };
 
-    return { ASSISTANT_ROW_KEY, columns, rows, summary, scope, limit, specJson, exportCsv };
+    return { columns, rows, summary, scope, limit, specJson, exportCsv };
   },
 };
 </script>

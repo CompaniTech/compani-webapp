@@ -19,29 +19,6 @@
       {{ errorMessage }}
     </q-banner>
 
-    <template v-if="response">
-      <div class="q-mt-xl row items-center justify-between q-mb-md">
-        <div class="text-weight-bold" data-cy="assistant-summary">{{ summary }}</div>
-        <div class="row q-gutter-sm">
-          <q-btn v-if="rows.length" label="Exporter en CSV" no-caps unelevated outline color="primary"
-            icon="file_download" @click="exportCsv" data-cy="assistant-export" />
-          <q-btn label="Enregistrer cet export" no-caps unelevated outline color="primary"
-            icon="bookmark_border" @click="queryModal = true" data-cy="assistant-save-query" />
-        </div>
-      </div>
-      <div v-if="scope" class="q-mb-md" data-cy="assistant-scope">
-        <span class="text-weight-bold">Périmètre interrogé :</span> {{ scope }}
-      </div>
-      <q-banner v-if="isLimited" rounded class="bg-orange-1 q-mb-md">
-        Résultat limité à {{ response.spec.limit }} lignes : affinez votre demande pour voir la suite.
-      </q-banner>
-      <ni-simple-table v-if="rows.length" :data="rows" :columns="columns" row-key="rowId"
-        :pagination="{ rowsPerPage: 0 }" hide-bottom />
-      <q-expansion-item class="q-mt-lg" label="Détail de la requête (pour vérifier ce qui a été exécuté)"
-        icon="code">
-        <pre class="assistant-spec">{{ specJson }}</pre>
-      </q-expansion-item>
-    </template>
     <assistant-result v-if="response" :response="response" class="q-mt-xl">
       <template #actions>
         <q-btn label="Enregistrer cet export" no-caps unelevated outline color="primary" icon="bookmark_border"
@@ -63,9 +40,6 @@ import Assistant from '@api/Assistant';
 import TitleHeader from '@components/TitleHeader';
 import PrimaryButton from '@components/PrimaryButton';
 import { NotifyNegative, NotifyPositive } from '@components/popup/notify';
-import { downloadCsv } from '@helpers/file';
-import { formatQuantity } from '@helpers/utils';
-import { buildTable, toCsvRows } from '@helpers/assistant';
 import AssistantResult from 'src/modules/vendor/components/assistant/AssistantResult';
 import QueryCreationModal from 'src/modules/vendor/components/assistant/QueryCreationModal';
 
@@ -104,24 +78,6 @@ export default {
       const { length } = question.value.trim();
       return length >= QUESTION_MIN_LENGTH && length <= QUESTION_MAX_LENGTH;
     });
-
-    const documents = computed(() => get(response.value, 'result.documents', []));
-    const table = computed(() => buildTable(documents.value));
-    const columns = computed(() => table.value.columns);
-    const rows = computed(() => table.value.rows);
-
-    const summary = computed(() => {
-      if (!response.value) return '';
-      if (!rows.value.length) return 'Aucun résultat';
-
-      return formatQuantity('résultat', rows.value.length);
-    });
-
-    const isLimited = computed(() => !!get(response.value, 'spec.limit'));
-
-    const scope = computed(() => get(response.value, 'result.scope', ''));
-
-    const specJson = computed(() => JSON.stringify(get(response.value, 'spec', {}), null, 2));
 
     const queryCandidate = computed(() => ({
       question: question.value.trim(),
