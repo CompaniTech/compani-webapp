@@ -5,4 +5,8 @@ export default {
     const response = await alenviAxios.post(`${process.env.API_HOSTNAME}/assistant/ask`, payload);
     return response.data.data;
   },
+  async getAnswer (taskId) {
+    const response = await alenviAxios.get(`${process.env.API_HOSTNAME}/assistant/ask/${taskId}`);
+    return response.data.data;
+  },
 };
