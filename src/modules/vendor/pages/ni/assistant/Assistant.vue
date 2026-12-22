@@ -10,57 +10,52 @@
       Évitez d'y écrire des noms ou adresses de personnes : seuls les emails, IBAN et numéros de téléphone sont masqués
       automatiquement.
     </q-banner>
-    <q-input v-model="question" type="textarea" outlined bg-color="white" autogrow :maxlength="QUESTION_MAX_LENGTH"
-      counter label="Votre demande" class="q-mb-md" data-cy="assistant-question" @keyup.ctrl.enter="submit" />
-    <ni-primary-button icon="mdi-message-question-outline" label="Interroger" :loading="loading"
+    <q-input v-model="question" type="textarea" outlined bg-color="white" autogrow
+      :maxlength="ASSISTANT_QUESTION_MAX_LENGTH" counter label="Votre demande" class="q-mb-md"
+      data-cy="assistant-question" @keyup.ctrl.enter="submit" />
+    <ni-primary-button icon="mdi-message-question-outline" label="Envoyer" :loading="loading"
       :disable="!isQuestionValid" @click="submit" data-cy="assistant-submit" />
 
     <q-banner v-if="errorMessage" rounded class="bg-red-1 text-negative q-mt-lg" data-cy="assistant-error">
       {{ errorMessage }}
     </q-banner>
 
-    <template v-if="response">
-      <div class="q-mt-xl row items-center justify-between q-mb-md">
-        <div class="text-weight-bold" data-cy="assistant-summary">{{ summary }}</div>
-        <q-btn v-if="rows.length" label="Exporter en CSV" no-caps unelevated outline color="primary"
-          icon="file_download" @click="exportCsv" data-cy="assistant-export" />
-      </div>
-      <div v-if="scope" class="q-mb-md" data-cy="assistant-scope">
-        <span class="text-weight-bold">Périmètre interrogé :</span> {{ scope }}
-      </div>
-      <q-banner v-if="isLimited" rounded class="bg-orange-1 q-mb-md">
-        Résultat limité à {{ response.spec.limit }} lignes : affinez votre demande pour voir la suite.
-      </q-banner>
-      <ni-simple-table v-if="rows.length" :data="rows" :columns="columns" row-key="rowId"
-        :pagination="{ rowsPerPage: 0 }" hide-bottom />
-      <q-expansion-item class="q-mt-lg" label="Détail de la requête (pour vérifier ce qui a été exécuté)"
-        icon="code">
-        <pre class="assistant-spec">{{ specJson }}</pre>
-      </q-expansion-item>
-    </template>
+    <assistant-result v-if="response" :response="response" class="q-mt-xl">
+      <template #actions>
+        <q-btn label="Enregistrer cet export" no-caps unelevated outline color="primary" icon="bookmark_border"
+          @click="openExportAdditionModal" data-cy="assistant-save-query" />
+      </template>
+    </assistant-result>
+
+    <export-addition-modal v-model="queryModal" v-model:new-export="newExport" :query="query"
+      :validations="v$" :loading="savingQuery" @submit="saveQuery" @hide="resetExportAdditionModal" />
   </q-page>
 </template>
 
 <script>
 import { useMeta } from 'quasar';
 import { computed, onBeforeUnmount, ref } from 'vue';
+import useVuelidate from '@vuelidate/core';
+import { required, minLength, maxLength } from '@vuelidate/validators';
 import get from 'lodash/get';
+import {
+  PENDING,
+  ASSISTANT_TITLE_MIN_LENGTH,
+  ASSISTANT_TITLE_MAX_LENGTH,
+  ASSISTANT_QUESTION_MIN_LENGTH,
+  ASSISTANT_QUESTION_MAX_LENGTH,
+} from '@data/constants';
 import Assistant from '@api/Assistant';
 import TitleHeader from '@components/TitleHeader';
 import PrimaryButton from '@components/PrimaryButton';
-import SimpleTable from '@components/table/SimpleTable';
-import { NotifyNegative } from '@components/popup/notify';
-import { downloadCsv } from '@helpers/file';
-import { formatQuantity } from '@helpers/utils';
-import { buildTable, toCsvRows } from '@helpers/assistant';
-import { PENDING } from '@data/constants';
+import { NotifyNegative, NotifyPositive } from '@components/popup/notify';
+import AssistantResult from 'src/modules/vendor/components/assistant/AssistantResult';
+import ExportAdditionModal from 'src/modules/vendor/components/assistant/ExportAdditionModal';
 
-const QUESTION_MIN_LENGTH = 3;
-const QUESTION_MAX_LENGTH = 500;
 const POLLING_DELAY_MS = 2000;
 const DEFAULT_ERRORS = {
-  400: 'Impossible de répondre à cette question.',
-  429: 'Trop de questions en cours : réessayez dans un instant.',
+  400: 'Impossible de répondre à cette demande.',
+  429: 'Trop de demandes en cours : réessayez dans un instant.',
   503: 'L\'assistant est momentanément indisponible ou a mis trop de temps à répondre. Réessayez.',
 };
 
@@ -71,7 +66,8 @@ export default {
   components: {
     'ni-title-header': TitleHeader,
     'ni-primary-button': PrimaryButton,
-    'ni-simple-table': SimpleTable,
+    'assistant-result': AssistantResult,
+    'export-addition-modal': ExportAdditionModal,
   },
   setup () {
     const metaInfo = { title: 'Assistant' };
@@ -82,29 +78,40 @@ export default {
     const loading = ref(false);
     const errorMessage = ref('');
     const response = ref(null);
+    const queryModal = ref(false);
+    const savingQuery = ref(false);
+    const newExport = ref({ title: '', question: '' });
+
+    const rules = {
+      title: {
+        required,
+        minLength: minLength(ASSISTANT_TITLE_MIN_LENGTH),
+        maxLength: maxLength(ASSISTANT_TITLE_MAX_LENGTH),
+      },
+      question: {
+        required,
+        minLength: minLength(ASSISTANT_QUESTION_MIN_LENGTH),
+        maxLength: maxLength(ASSISTANT_QUESTION_MAX_LENGTH),
+      },
+    };
+    const trimmedExport = computed(() => ({
+      title: newExport.value.title.trim(),
+      question: newExport.value.question.trim(),
+    }));
+    const v$ = useVuelidate(rules, trimmedExport);
 
     const isQuestionValid = computed(() => {
       const { length } = question.value.trim();
-      return length >= QUESTION_MIN_LENGTH && length <= QUESTION_MAX_LENGTH;
+      return length >= ASSISTANT_QUESTION_MIN_LENGTH && length <= ASSISTANT_QUESTION_MAX_LENGTH;
     });
 
-    const documents = computed(() => get(response.value, 'result.documents', []));
-    const table = computed(() => buildTable(documents.value));
-    const columns = computed(() => table.value.columns);
-    const rows = computed(() => table.value.rows);
-
-    const summary = computed(() => {
-      if (!response.value) return '';
-      if (!rows.value.length) return 'Aucun résultat';
-
-      return formatQuantity('résultat', rows.value.length);
-    });
-
-    const isLimited = computed(() => !!get(response.value, 'spec.limit'));
-
-    const scope = computed(() => get(response.value, 'result.scope', ''));
-
-    const specJson = computed(() => JSON.stringify(get(response.value, 'spec', {}), null, 2));
+    const query = computed(() => ({
+      question: question.value.trim(),
+      collection: get(response.value, 'spec.collection'),
+      pipeline: get(response.value, 'spec.pipeline', []),
+      scope: get(response.value, 'result.scope', ''),
+      parameterCandidates: get(response.value, 'parameterCandidates', []),
+    }));
 
     const waitForAnswer = async (questionId) => {
       const answer = await Assistant.getAnswer(questionId);
@@ -121,7 +128,7 @@ export default {
         return;
       }
 
-      NotifyNegative('Erreur lors de l\'interrogation de l\'assistant.');
+      NotifyNegative('Erreur lors du traitement de la demande.');
     };
 
     const submit = async () => {
@@ -145,41 +152,63 @@ export default {
       }
     };
 
-    const exportCsv = () => {
-      downloadCsv(toCsvRows(columns.value, rows.value), 'assistant.csv');
+    const openExportAdditionModal = () => {
+      newExport.value = { title: '', question: question.value.trim() };
+      queryModal.value = true;
+    };
+
+    const resetExportAdditionModal = () => {
+      queryModal.value = false;
+      v$.value.$reset();
+      newExport.value = { title: '', question: '' };
+    };
+
+    const saveQuery = async ({ params }) => {
+      try {
+        savingQuery.value = true;
+
+        await Assistant.saveQuery({
+          title: trimmedExport.value.title,
+          question: trimmedExport.value.question,
+          collection: response.value.spec.collection,
+          pipeline: response.value.spec.pipeline,
+          scope: query.value.scope,
+          params,
+        });
+
+        resetExportAdditionModal();
+        NotifyPositive('Export enregistré.');
+      } catch (e) {
+        console.error(e);
+        if ([400, 409].includes(e.status)) return NotifyNegative(get(e, 'data.message') || 'Export refusé.');
+        NotifyNegative('Erreur lors de l\'enregistrement de l\'export.');
+      } finally {
+        savingQuery.value = false;
+      }
     };
 
     onBeforeUnmount(() => { isLeaving = true; });
 
     return {
       // Data
-      QUESTION_MAX_LENGTH,
+      ASSISTANT_QUESTION_MAX_LENGTH,
       question,
       loading,
       errorMessage,
       response,
+      queryModal,
+      savingQuery,
+      newExport,
+      v$,
       // Computed
       isQuestionValid,
-      columns,
-      rows,
-      summary,
-      scope,
-      isLimited,
-      specJson,
+      query,
       // Methods
       submit,
-      exportCsv,
+      openExportAdditionModal,
+      resetExportAdditionModal,
+      saveQuery,
     };
   },
 };
 </script>
-
-<style lang="sass" scoped>
-.assistant-spec
-  max-height: 400px
-  overflow: auto
-  background-color: $grey-2
-  padding: 8px
-  font-size: 12px
-  white-space: pre-wrap
-</style>
