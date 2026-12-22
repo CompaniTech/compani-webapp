@@ -8,13 +8,16 @@
       Il sera visible des personnes qui utilisent les exports enregistrés, et relancé sans passer par le modèle de
       langage. N'y mettez aucune donnée personnelle (noms de personnes compris).
     </p>
-    <ni-input in-modal caption="Titre" required-field :model-value="title" @update:model-value="title = $event"
-      :error="!isTitleValid" :error-message="titleErrorMessage" data-cy="assistant-query-title" />
-    <ni-input in-modal caption="Question, sans donnée personnelle" type="textarea" :rows="3" required-field
-      :model-value="question" @update:model-value="question = $event" :error="!isQuestionValid"
-      :error-message="questionErrorMessage" data-cy="assistant-query-question" />
-    <p v-if="candidate.scope" class="q-mb-md">
-      <span class="text-weight-bold">Périmètre :</span> {{ candidate.scope }}
+    <ni-input in-modal caption="Titre" required-field :model-value="newExport.title"
+      @update:model-value="update($event, 'title')"
+      :error="validations.title.$error" :error-message="titleErrorMessage" @blur="validations.title.$touch"
+      data-cy="assistant-query-title" />
+    <ni-input in-modal caption="Demande, sans donnée personnelle" type="textarea" :rows="3" required-field
+      :model-value="newExport.question" @update:model-value="update($event, 'question')"
+      :error="validations.question.$error" :error-message="questionErrorMessage" @blur="validations.question.$touch"
+      data-cy="assistant-query-question" />
+    <p v-if="query.scope" class="q-mb-md">
+      <span class="text-weight-bold">Périmètre :</span> {{ query.scope }}
     </p>
     <template v-if="params.length">
       <p class="input-caption">Valeurs que la personne qui relance l'export pourra changer</p>
@@ -29,7 +32,7 @@
     <p class="input-caption">Requête associée</p>
     <pre class="assistant-pipeline q-mb-md">{{ pipelineJson }}</pre>
     <q-checkbox v-model="confirmed" data-cy="assistant-query-confirm"
-      label="Je confirme que la question et la requête ne contiennent aucune donnée personnelle." />
+      label="Je confirme que la demande et la requête ne contiennent aucune donnée personnelle." />
     <template #footer>
       <ni-primary-button icon="add" label="Enregistrer la requête" :disable="!canSubmit" :loading="loading"
         :mode="MODAL" @click="submit" />
@@ -43,21 +46,26 @@ import CompaniDate from '@helpers/dates/companiDates';
 import Modal from '@components/modal/Modal';
 import PrimaryButton from '@components/PrimaryButton';
 import Input from '@components/form/Input';
-import { MODAL, DD_MM_YYYY } from '@data/constants';
+import {
+  MODAL,
+  DD_MM_YYYY,
+  ASSISTANT_TITLE_MIN_LENGTH,
+  ASSISTANT_TITLE_MAX_LENGTH,
+  ASSISTANT_QUESTION_MIN_LENGTH,
+  ASSISTANT_QUESTION_MAX_LENGTH,
+} from '@data/constants';
 
-const TITLE_MIN_LENGTH = 3;
-const TITLE_MAX_LENGTH = 100;
-const QUESTION_MIN_LENGTH = 3;
-const QUESTION_MAX_LENGTH = 500;
 const LABEL_MAX_LENGTH = 50;
 const DEFAULT_LABELS = { month: 'Mois', date: 'Date', text: 'Nom' };
 const KIND_CAPTIONS = { month: 'Mois', date: 'Date', text: 'Texte cherché' };
 
 export default {
-  name: 'QueryCreationModal',
+  name: 'ExportAdditionModal',
   props: {
     modelValue: { type: Boolean, default: false },
-    candidate: { type: Object, default: () => ({}) },
+    query: { type: Object, default: () => ({}) },
+    newExport: { type: Object, default: () => ({}) },
+    validations: { type: Object, default: () => ({}) },
     loading: { type: Boolean, default: false },
   },
   components: {
@@ -65,27 +73,20 @@ export default {
     'ni-input': Input,
     'ni-primary-button': PrimaryButton,
   },
-  emits: ['hide', 'update:model-value', 'submit'],
+  emits: ['hide', 'update:model-value', 'update:new-export', 'submit'],
   setup (props, { emit }) {
-    const { candidate } = toRefs(props);
+    const { query, newExport, validations } = toRefs(props);
 
-    const title = ref('');
-    const question = ref('');
     const confirmed = ref(false);
     const params = ref([]);
 
-    const pipelineJson = computed(() => JSON.stringify(candidate.value.pipeline || [], null, 2));
-    const trimmedTitle = computed(() => title.value.trim());
-    const trimmedQuestion = computed(() => question.value.trim());
-    const isTitleValid = computed(() => trimmedTitle.value.length >= TITLE_MIN_LENGTH &&
-      trimmedTitle.value.length <= TITLE_MAX_LENGTH);
-    const isQuestionValid = computed(() => trimmedQuestion.value.length >= QUESTION_MIN_LENGTH &&
-      trimmedQuestion.value.length <= QUESTION_MAX_LENGTH);
+    const pipelineJson = computed(() => JSON.stringify(query.value.pipeline || [], null, 2));
     const titleErrorMessage = computed(
-      () => `Le titre doit faire entre ${TITLE_MIN_LENGTH} et ${TITLE_MAX_LENGTH} caractères.`
+      () => `Le titre doit faire entre ${ASSISTANT_TITLE_MIN_LENGTH} et ${ASSISTANT_TITLE_MAX_LENGTH} caractères.`
     );
     const questionErrorMessage = computed(
-      () => `La question doit faire entre ${QUESTION_MIN_LENGTH} et ${QUESTION_MAX_LENGTH} caractères.`
+      () => `La demande doit faire entre ${ASSISTANT_QUESTION_MIN_LENGTH} et `
+        + `${ASSISTANT_QUESTION_MAX_LENGTH} caractères.`
     );
     const labelErrorMessage = `Le nom doit faire entre 1 et ${LABEL_MAX_LENGTH} caractères et être unique.`;
     const selectedParams = computed(() => params.value.filter(param => param.selected));
@@ -102,15 +103,13 @@ export default {
       return `${KIND_CAPTIONS[kind]} : ${shown}`;
     };
 
-    const canSubmit = computed(() => confirmed.value && isTitleValid.value && isQuestionValid.value &&
+    const canSubmit = computed(() => confirmed.value && !validations.value.$invalid &&
       selectedParams.value.every(isLabelValid));
 
     const reset = () => {
-      title.value = '';
-      question.value = candidate.value.question || '';
       confirmed.value = false;
       const counts = {};
-      params.value = (candidate.value.parameterCandidates || []).map(({ kind, value }) => {
+      params.value = (query.value.parameterCandidates || []).map(({ kind, value }) => {
         counts[kind] = (counts[kind] || 0) + 1;
         const suffix = counts[kind] > 1 ? ` ${counts[kind]}` : '';
 
@@ -119,12 +118,11 @@ export default {
     };
     const hide = () => emit('hide');
     const input = event => emit('update:model-value', event);
+    const update = (event, prop) => emit('update:new-export', { ...newExport.value, [prop]: event });
     const submit = () => {
       if (!canSubmit.value) return;
 
       emit('submit', {
-        title: trimmedTitle.value,
-        question: trimmedQuestion.value,
         params: selectedParams.value.map(({ kind, value, label }) => ({ kind, value, label: label.trim() })),
       });
     };
@@ -132,14 +130,10 @@ export default {
     return {
       // Data
       MODAL,
-      title,
-      question,
       confirmed,
       params,
       // Computed
       pipelineJson,
-      isTitleValid,
-      isQuestionValid,
       titleErrorMessage,
       questionErrorMessage,
       labelErrorMessage,
@@ -150,6 +144,7 @@ export default {
       reset,
       hide,
       input,
+      update,
       submit,
     };
   },

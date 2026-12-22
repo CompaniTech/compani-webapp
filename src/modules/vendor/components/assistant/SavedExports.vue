@@ -13,9 +13,8 @@
               :label="param.label" :type="INPUT_TYPES[param.kind]"
               @update:model-value="values[savedExport._id][param.label] = $event" />
           </div>
-          <ni-primary-button class="q-ml-md" label="Lancer" no-caps unelevated color="primary" icon="play_arrow"
-            :disable="!!runningId" :loading="runningId === savedExport._id" @click="run(savedExport)"
-            data-cy="saved-export-run" />
+          <ni-primary-button class="q-ml-md" label="Lancer" color="primary" :disable="!!runningId"
+            :loading="runningId === savedExport._id" @click="run(savedExport)" />
         </div>
         <q-banner v-if="errors[savedExport._id]" rounded class="bg-red-1 text-negative q-mt-sm">
           {{ errors[savedExport._id] }}
@@ -37,6 +36,7 @@ import PrimaryButton from '@components/PrimaryButton';
 import { NotifyNegative } from '@components/popup/notify';
 import CompaniDate from '@helpers/dates/companiDates';
 import { DD_MM_YYYY } from '@data/constants';
+import { formatIdentity } from '@helpers/utils';
 import AssistantResult from 'src/modules/vendor/components/assistant/AssistantResult';
 
 const INPUT_TYPES = { month: 'month', date: 'date', text: 'text' };
@@ -66,10 +66,9 @@ export default {
     });
 
     const caption = (savedExport) => {
-      const firstname = get(savedExport, 'createdBy.identity.firstname', '');
-      const lastname = get(savedExport, 'createdBy.identity.lastname', '');
+      const name = formatIdentity(get(savedExport, 'createdBy.identity', ''), 'FL');
 
-      return `Enregistré par ${`${firstname} ${lastname}`.trim() || 'un utilisateur'} le `
+      return `Enregistré par ${`${name}`.trim() || 'un utilisateur'} le `
         + `${CompaniDate(savedExport.createdAt).format(DD_MM_YYYY)} · lancé ${savedExport.runsCount || 0} fois`;
     };
 

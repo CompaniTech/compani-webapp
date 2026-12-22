@@ -10,8 +10,9 @@
       Évitez d'y écrire des noms ou adresses de personnes : seuls les emails, IBAN et numéros de téléphone sont masqués
       automatiquement.
     </q-banner>
-    <q-input v-model="question" type="textarea" outlined bg-color="white" autogrow :maxlength="QUESTION_MAX_LENGTH"
-      counter label="Votre demande" class="q-mb-md" data-cy="assistant-question" @keyup.ctrl.enter="submit" />
+    <q-input v-model="question" type="textarea" outlined bg-color="white" autogrow
+      :maxlength="ASSISTANT_QUESTION_MAX_LENGTH" counter label="Votre demande" class="q-mb-md"
+      data-cy="assistant-question" @keyup.ctrl.enter="submit" />
     <ni-primary-button icon="mdi-message-question-outline" label="Envoyer" :loading="loading"
       :disable="!isQuestionValid" @click="submit" data-cy="assistant-submit" />
 
@@ -22,33 +23,39 @@
     <assistant-result v-if="response" :response="response" class="q-mt-xl">
       <template #actions>
         <q-btn label="Enregistrer cet export" no-caps unelevated outline color="primary" icon="bookmark_border"
-          @click="queryModal = true" data-cy="assistant-save-query" />
+          @click="openExportAdditionModal" data-cy="assistant-save-query" />
       </template>
     </assistant-result>
 
-    <query-creation-modal v-model="queryModal" :candidate="queryCandidate" :loading="savingQuery"
-      @submit="saveQuery" @hide="queryModal = false" />
+    <export-addition-modal v-model="queryModal" v-model:new-export="newExport" :query="query"
+      :validations="v$" :loading="savingQuery" @submit="saveQuery" @hide="resetExportAdditionModal" />
   </q-page>
 </template>
 
 <script>
 import { useMeta } from 'quasar';
 import { computed, onBeforeUnmount, ref } from 'vue';
+import useVuelidate from '@vuelidate/core';
+import { required, minLength, maxLength } from '@vuelidate/validators';
 import get from 'lodash/get';
-import { PENDING } from '@data/constants';
+import {
+  PENDING,
+  ASSISTANT_TITLE_MIN_LENGTH,
+  ASSISTANT_TITLE_MAX_LENGTH,
+  ASSISTANT_QUESTION_MIN_LENGTH,
+  ASSISTANT_QUESTION_MAX_LENGTH,
+} from '@data/constants';
 import Assistant from '@api/Assistant';
 import TitleHeader from '@components/TitleHeader';
 import PrimaryButton from '@components/PrimaryButton';
 import { NotifyNegative, NotifyPositive } from '@components/popup/notify';
 import AssistantResult from 'src/modules/vendor/components/assistant/AssistantResult';
-import QueryCreationModal from 'src/modules/vendor/components/assistant/QueryCreationModal';
+import ExportAdditionModal from 'src/modules/vendor/components/assistant/ExportAdditionModal';
 
-const QUESTION_MIN_LENGTH = 3;
-const QUESTION_MAX_LENGTH = 500;
 const POLLING_DELAY_MS = 2000;
 const DEFAULT_ERRORS = {
-  400: 'Impossible de répondre à cette question.',
-  429: 'Trop de questions en cours : réessayez dans un instant.',
+  400: 'Impossible de répondre à cette demande.',
+  429: 'Trop de demandes en cours : réessayez dans un instant.',
   503: 'L\'assistant est momentanément indisponible ou a mis trop de temps à répondre. Réessayez.',
 };
 
@@ -60,7 +67,7 @@ export default {
     'ni-title-header': TitleHeader,
     'ni-primary-button': PrimaryButton,
     'assistant-result': AssistantResult,
-    'query-creation-modal': QueryCreationModal,
+    'export-addition-modal': ExportAdditionModal,
   },
   setup () {
     const metaInfo = { title: 'Assistant' };
@@ -73,13 +80,32 @@ export default {
     const response = ref(null);
     const queryModal = ref(false);
     const savingQuery = ref(false);
+    const newExport = ref({ title: '', question: '' });
+
+    const rules = {
+      title: {
+        required,
+        minLength: minLength(ASSISTANT_TITLE_MIN_LENGTH),
+        maxLength: maxLength(ASSISTANT_TITLE_MAX_LENGTH),
+      },
+      question: {
+        required,
+        minLength: minLength(ASSISTANT_QUESTION_MIN_LENGTH),
+        maxLength: maxLength(ASSISTANT_QUESTION_MAX_LENGTH),
+      },
+    };
+    const trimmedExport = computed(() => ({
+      title: newExport.value.title.trim(),
+      question: newExport.value.question.trim(),
+    }));
+    const v$ = useVuelidate(rules, trimmedExport);
 
     const isQuestionValid = computed(() => {
       const { length } = question.value.trim();
-      return length >= QUESTION_MIN_LENGTH && length <= QUESTION_MAX_LENGTH;
+      return length >= ASSISTANT_QUESTION_MIN_LENGTH && length <= ASSISTANT_QUESTION_MAX_LENGTH;
     });
 
-    const queryCandidate = computed(() => ({
+    const query = computed(() => ({
       question: question.value.trim(),
       collection: get(response.value, 'spec.collection'),
       pipeline: get(response.value, 'spec.pipeline', []),
@@ -126,20 +152,31 @@ export default {
       }
     };
 
-    const saveQuery = async ({ title, question: queryQuestion, params }) => {
+    const openExportAdditionModal = () => {
+      newExport.value = { title: '', question: question.value.trim() };
+      queryModal.value = true;
+    };
+
+    const resetExportAdditionModal = () => {
+      queryModal.value = false;
+      v$.value.$reset();
+      newExport.value = { title: '', question: '' };
+    };
+
+    const saveQuery = async ({ params }) => {
       try {
         savingQuery.value = true;
 
         await Assistant.saveQuery({
-          title,
-          question: queryQuestion,
+          title: trimmedExport.value.title,
+          question: trimmedExport.value.question,
           collection: response.value.spec.collection,
           pipeline: response.value.spec.pipeline,
-          scope: queryCandidate.value.scope,
+          scope: query.value.scope,
           params,
         });
 
-        queryModal.value = false;
+        resetExportAdditionModal();
         NotifyPositive('Export enregistré.');
       } catch (e) {
         console.error(e);
@@ -154,18 +191,22 @@ export default {
 
     return {
       // Data
-      QUESTION_MAX_LENGTH,
+      ASSISTANT_QUESTION_MAX_LENGTH,
       question,
       loading,
       errorMessage,
       response,
       queryModal,
       savingQuery,
+      newExport,
+      v$,
       // Computed
       isQuestionValid,
-      queryCandidate,
+      query,
       // Methods
       submit,
+      openExportAdditionModal,
+      resetExportAdditionModal,
       saveQuery,
     };
   },
