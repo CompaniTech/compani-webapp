@@ -9,7 +9,7 @@
       </div>
     </div>
     <div v-if="scope" class="q-mb-md" data-cy="assistant-scope">
-      <span class="text-weight-bold">Périmètre interrogé :</span> {{ scope }}
+      <span class="text-weight-bold">Périmètre de la demande :</span> {{ scope }}
     </div>
     <q-banner v-if="limit" rounded class="bg-orange-1 q-mb-md">
       Résultat limité à {{ limit }} lignes : affinez votre demande pour voir la suite.

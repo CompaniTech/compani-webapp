@@ -12,7 +12,7 @@
     </q-banner>
     <q-input v-model="question" type="textarea" outlined bg-color="white" autogrow :maxlength="QUESTION_MAX_LENGTH"
       counter label="Votre demande" class="q-mb-md" data-cy="assistant-question" @keyup.ctrl.enter="submit" />
-    <ni-primary-button icon="mdi-message-question-outline" label="Interroger" :loading="loading"
+    <ni-primary-button icon="mdi-message-question-outline" label="Envoyer" :loading="loading"
       :disable="!isQuestionValid" @click="submit" data-cy="assistant-submit" />
 
     <q-banner v-if="errorMessage" rounded class="bg-red-1 text-negative q-mt-lg" data-cy="assistant-error">
@@ -102,7 +102,7 @@ export default {
         return;
       }
 
-      NotifyNegative('Erreur lors de l\'interrogation de l\'assistant.');
+      NotifyNegative('Erreur lors du traitement de la demande.');
     };
 
     const submit = async () => {
@@ -143,7 +143,7 @@ export default {
         NotifyPositive('Export enregistré.');
       } catch (e) {
         console.error(e);
-        if (e.status === 400) return NotifyNegative(get(e, 'data.message') || 'Export refusé.');
+        if ([400, 409].includes(e.status)) return NotifyNegative(get(e, 'data.message') || 'Export refusé.');
         NotifyNegative('Erreur lors de l\'enregistrement de l\'export.');
       } finally {
         savingQuery.value = false;
