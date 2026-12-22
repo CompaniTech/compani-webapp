@@ -21,4 +21,7 @@ export default {
       .post(`${process.env.API_HOSTNAME}/assistant/queries/${queryId}/run`, payload);
     return response.data.data;
   },
+  async removeQuery (queryId) {
+    await alenviAxios.delete(`${process.env.API_HOSTNAME}/assistant/queries/${queryId}`);
+  },
 };

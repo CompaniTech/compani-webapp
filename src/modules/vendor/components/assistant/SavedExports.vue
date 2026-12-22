@@ -15,6 +15,8 @@
           </div>
           <ni-primary-button class="q-ml-md" label="Lancer" color="primary" :disable="!!runningId"
             :loading="runningId === savedExport._id" @click="run(savedExport)" />
+          <q-btn v-if="isVendorAdmin" flat round icon="delete" @click="confirmRemoval(savedExport)"
+            data-cy="saved-export-remove" />
         </div>
         <q-banner v-if="errors[savedExport._id]" rounded class="bg-red-1 text-negative q-mt-sm">
           {{ errors[savedExport._id] }}
@@ -29,13 +31,15 @@
 </template>
 
 <script>
+import { useQuasar } from 'quasar';
+import { useStore } from 'vuex';
 import { computed, onMounted, ref } from 'vue';
 import get from 'lodash/get';
 import Assistant from '@api/Assistant';
 import PrimaryButton from '@components/PrimaryButton';
-import { NotifyNegative } from '@components/popup/notify';
+import { NotifyNegative, NotifyPositive } from '@components/popup/notify';
 import CompaniDate from '@helpers/dates/companiDates';
-import { DD_MM_YYYY } from '@data/constants';
+import { DD_MM_YYYY, VENDOR_ADMIN } from '@data/constants';
 import { formatIdentity } from '@helpers/utils';
 import AssistantResult from 'src/modules/vendor/components/assistant/AssistantResult';
 
@@ -51,12 +55,16 @@ export default {
     'ni-primary-button': PrimaryButton,
   },
   setup () {
+    const $q = useQuasar();
+    const $store = useStore();
     const exportsList = ref([]);
     const values = ref({});
     const responses = ref({});
     const errors = ref({});
     const runningId = ref('');
     const search = ref('');
+
+    const isVendorAdmin = computed(() => $store.getters['main/getVendorRole'] === VENDOR_ADMIN);
 
     const filteredExports = computed(() => {
       const term = (search.value || '').trim().toLowerCase();
@@ -113,9 +121,44 @@ export default {
       }
     };
 
+    const removeExport = async (savedExport) => {
+      try {
+        await Assistant.removeQuery(savedExport._id);
+
+        NotifyPositive('Export supprimé.');
+        await refresh();
+      } catch (e) {
+        console.error(e);
+        NotifyNegative('Erreur lors de la suppression de l\'export.');
+      }
+    };
+
+    const confirmRemoval = (savedExport) => {
+      $q.dialog({
+        title: 'Confirmation',
+        message: `Êtes-vous sûr(e) de vouloir supprimer l'export « ${savedExport.title} » ? `
+          + 'Il sera supprimé pour tout le monde.',
+        ok: 'OK',
+        cancel: 'Annuler',
+      }).onOk(() => removeExport(savedExport))
+        .onCancel(() => NotifyPositive('Suppression annulée.'));
+    };
+
     onMounted(refresh);
 
-    return { INPUT_TYPES, values, responses, errors, runningId, search, filteredExports, caption, run };
+    return {
+      INPUT_TYPES,
+      isVendorAdmin,
+      values,
+      responses,
+      errors,
+      runningId,
+      search,
+      filteredExports,
+      caption,
+      run,
+      confirmRemoval,
+    };
   },
 };
 </script>
